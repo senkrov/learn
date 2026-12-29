@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.wrangler/
+.nsx/
+.tmp/
+audit/
+reference/
+logs/
+*.log
+*.local
+*.tar.gz
+*.url.json
+.dev.vars
+.dev.vars*
+.env*
+.DS_Store
