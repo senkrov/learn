@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { getDomainById, getLessonContextBySlug, type LessonContext } from './data/curriculum';
 import { ProgressProvider } from './lib/progressContext';
 import { useHashRoute } from './lib/router';
@@ -6,10 +6,8 @@ import { TopBar } from './components/layout/TopBar';
 import { HomeLabsView } from './components/layout/HomeLabsView';
 import { ProgressModal } from './components/layout/ProgressModal';
 import { MasterySummarySheet } from './components/layout/MasterySummarySheet';
-import { FalsePositiveLesson } from './lessons/false-positive-trap/FalsePositiveLesson';
-import { QueueJamLesson } from './lessons/queue-jam/QueueJamLesson';
-import { CompoundingLesson } from './lessons/compounding-cliff/CompoundingLesson';
-import { LlmNextWordLesson } from './lessons/llm-next-word/LlmNextWordLesson';
+import { LessonPage, mdxComponents } from './kit';
+import { getLessonContent, getLessonModel } from './lessons/registry';
 import type { PillarId } from './types/curriculum';
 
 function renderActiveLab(
@@ -17,24 +15,27 @@ function renderActiveLab(
   onBack: () => void,
   onSelectLesson: (slug: string) => void
 ) {
-  const commonProps = {
-    lesson: ctx.lesson,
-    domain: ctx.domain,
-    nextLesson: ctx.nextLesson,
-    onBack,
-    onSelectLesson,
-  };
-
-  switch (ctx.lesson.labId) {
-    case 'false-positive-trap':
-      return <FalsePositiveLesson key={ctx.lesson.id} {...commonProps} />;
-    case 'queue-jam':
-      return <QueueJamLesson key={ctx.lesson.id} {...commonProps} />;
-    case 'compounding-cliff':
-      return <CompoundingLesson key={ctx.lesson.id} {...commonProps} />;
-    case 'llm-next-word':
-      return <LlmNextWordLesson key={ctx.lesson.id} {...commonProps} />;
+  const model = getLessonModel(ctx.lesson.labId);
+  const Content = getLessonContent(ctx.lesson.labId);
+  if (!model || !Content) {
+    throw new Error(`Lesson "${ctx.lesson.labId}" is missing model.ts or lesson.mdx.`);
   }
+  return (
+    <Suspense fallback={<div className="flex-1 bg-[var(--bg)]" />}>
+      <LessonPage
+        key={ctx.lesson.id}
+        lesson={ctx.lesson}
+        domain={ctx.domain}
+        nextLesson={ctx.nextLesson}
+        labId={ctx.lesson.labId}
+        model={model}
+        Content={Content}
+        components={mdxComponents}
+        onBack={onBack}
+        onSelectLesson={onSelectLesson}
+      />
+    </Suspense>
+  );
 }
 
 function LearnShell() {
@@ -50,22 +51,25 @@ function LearnShell() {
       ? route.pillarId
       : 'all';
 
-  const activeAccentVar =
-    activeFilter === 'all' ? '--accent-decisions' : getDomainById(activeFilter).accentVar;
+  const activeDomain = activeFilter === 'all' ? null : getDomainById(activeFilter);
+  const activeAccentVar = activeDomain ? activeDomain.accentVar : '--accent-physics';
+  const activeAccentSoftVar = activeDomain ? activeDomain.accentSoftVar : '--accent-physics-soft';
 
   return (
     <>
       <div
         className="learn-screen-only min-h-dvh flex flex-col bg-[var(--bg)] text-[var(--fg)]"
-        style={{ ['--accent-active' as string]: `var(${activeAccentVar})` }}
+        style={{
+          ['--accent-active' as string]: `var(${activeAccentVar})`,
+          ['--accent-active-soft' as string]: `var(${activeAccentSoftVar})`,
+        }}
       >
-        {!isLessonRoute ? (
-          <TopBar
-            activePillarId={activeFilter}
-            onSelectPillar={navigateToPillar}
-            onOpenProgress={() => setProgressModalOpen(true)}
-          />
-        ) : null}
+        <TopBar
+          activePillarId={activeFilter}
+          isLesson={isLessonRoute}
+          onSelectPillar={navigateToPillar}
+          onOpenProgress={() => setProgressModalOpen(true)}
+        />
 
         <div className="flex-1 flex flex-col">
           {lessonCtx ? (
@@ -73,6 +77,7 @@ function LearnShell() {
           ) : (
             <HomeLabsView
               activeFilter={activeFilter}
+              onSelectPillar={navigateToPillar}
               onSelectLesson={navigateToLesson}
             />
           )}

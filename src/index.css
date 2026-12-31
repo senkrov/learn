@@ -12,19 +12,21 @@
   --border: rgba(24, 23, 21, 0.09);
   --border-strong: rgba(24, 23, 21, 0.19);
 
-  --accent-decisions: #1D4ED8;
-  --accent-decisions-soft: rgba(29, 78, 216, 0.09);
-  --accent-systems: #B45309;
-  --accent-systems-soft: rgba(180, 83, 9, 0.1);
+  --accent-physics: #4F46E5;
+  --accent-physics-soft: rgba(79, 70, 229, 0.1);
+  --accent-health: #1D4ED8;
+  --accent-health-soft: rgba(29, 78, 216, 0.09);
+  --accent-time: #B45309;
+  --accent-time-soft: rgba(180, 83, 9, 0.1);
   --accent-money: #15803D;
   --accent-money-soft: rgba(21, 128, 61, 0.09);
   --accent-ai: #0F766E;
   --accent-ai-soft: rgba(15, 118, 110, 0.1);
 
-  --accent: var(--accent-decisions);
-  --accent-soft: var(--accent-decisions-soft);
-  --accent-active: var(--accent-decisions);
-  --accent-active-soft: var(--accent-decisions-soft);
+  --accent: var(--accent-physics);
+  --accent-soft: var(--accent-physics-soft);
+  --accent-active: var(--accent-physics);
+  --accent-active-soft: var(--accent-physics-soft);
 
   --diagram-secondary: #C2410C;
   --diagram-secondary-soft: rgba(194, 65, 12, 0.1);
@@ -51,19 +53,21 @@
   --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.17);
 
-  --accent-decisions: #60A5FA;
-  --accent-decisions-soft: rgba(96, 165, 250, 0.12);
-  --accent-systems: #F59E0B;
-  --accent-systems-soft: rgba(245, 158, 11, 0.13);
+  --accent-physics: #818CF8;
+  --accent-physics-soft: rgba(129, 140, 248, 0.14);
+  --accent-health: #60A5FA;
+  --accent-health-soft: rgba(96, 165, 250, 0.12);
+  --accent-time: #F59E0B;
+  --accent-time-soft: rgba(245, 158, 11, 0.13);
   --accent-money: #4ADE80;
   --accent-money-soft: rgba(74, 222, 128, 0.12);
   --accent-ai: #2DD4BF;
   --accent-ai-soft: rgba(45, 212, 191, 0.12);
 
-  --accent: var(--accent-decisions);
-  --accent-soft: var(--accent-decisions-soft);
-  --accent-active: var(--accent-decisions);
-  --accent-active-soft: var(--accent-decisions-soft);
+  --accent: var(--accent-physics);
+  --accent-soft: var(--accent-physics-soft);
+  --accent-active: var(--accent-physics);
+  --accent-active-soft: var(--accent-physics-soft);
 
   --diagram-secondary: #FB923C;
   --diagram-secondary-soft: rgba(251, 146, 60, 0.13);
@@ -82,6 +86,7 @@
     color: var(--fg);
     font-family: var(--font-sans);
     font-size: 16px;
+    scrollbar-gutter: stable;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -123,10 +128,6 @@
 
 .learn-scrub-number:hover {
   filter: brightness(1.12);
-}
-
-.learn-live-term {
-  border-radius: 2px;
 }
 
 .learn-focus:focus-visible {

@@ -1,12 +1,14 @@
 import type {
+  CalibrationRecord,
   CheckpointAnswerRecord,
   CompletedLessonRecord,
   LearnerProfileProgress,
   Lesson,
-  LessonStepProgressRecord,
+  ReviewCardRecord,
   ThemePreference,
   UserProgressStoreV2,
 } from '../types/curriculum';
+import { MAX_REVIEW_BOX, enrollCards, scheduleAnswer } from './review';
 
 export const PROGRESS_STORAGE_KEY = 'learn:progress:v1';
 
@@ -53,7 +55,6 @@ export function createLearnerProfile(
     createdAt,
     completedLessons: {},
     checkpointAnswers: {},
-    lessonStepState: {},
   };
 }
 
@@ -135,38 +136,6 @@ function parseCheckpointAnswers(
   return { ok: true, data: result };
 }
 
-function parseLessonStepState(
-  raw: unknown
-): { ok: true; data: Record<string, LessonStepProgressRecord> } | { ok: false; error: string } {
-  if (raw === undefined) {
-    return { ok: true, data: {} };
-  }
-  if (!isPlainRecord(raw)) {
-    return { ok: false, error: 'Invalid "lessonStepState" object.' };
-  }
-  const result: Record<string, LessonStepProgressRecord> = {};
-  for (const [lessonId, entry] of Object.entries(raw)) {
-    if (!isPlainRecord(entry)) {
-      return { ok: false, error: `Invalid lessonStepState entry for "${lessonId}".` };
-    }
-    const { currentStep, furthestStep } = entry;
-    if (
-      typeof currentStep !== 'number' ||
-      !Number.isFinite(currentStep) ||
-      currentStep < 0 ||
-      typeof furthestStep !== 'number' ||
-      !Number.isFinite(furthestStep) ||
-      furthestStep < 0
-    ) {
-      return { ok: false, error: `Malformed step state for lesson "${lessonId}".` };
-    }
-    const cur = Math.floor(currentStep);
-    const fur = Math.max(cur, Math.floor(furthestStep));
-    result[lessonId] = { currentStep: cur, furthestStep: fur };
-  }
-  return { ok: true, data: result };
-}
-
 export type ValidationResult =
   | { ok: true; data: UserProgressStoreV2 }
   | { ok: false; error: string };
@@ -226,9 +195,6 @@ export function validateAndNormalizeProgress(raw: unknown): ValidationResult {
     const answersRes = parseCheckpointAnswers(rawProfile.checkpointAnswers ?? {});
     if (!answersRes.ok) return answersRes;
 
-    const stepRes = parseLessonStepState(rawProfile.lessonStepState);
-    if (!stepRes.ok) return stepRes;
-
     let lastVisitedLessonId: string | undefined;
     if (rawProfile.lastVisitedLessonId !== undefined) {
       if (typeof rawProfile.lastVisitedLessonId !== 'string') {
@@ -246,8 +212,8 @@ export function validateAndNormalizeProgress(raw: unknown): ValidationResult {
       createdAt,
       completedLessons: completedRes.data,
       checkpointAnswers: answersRes.data,
-      lessonStepState: stepRes.data,
       ...(lastVisitedLessonId ? { lastVisitedLessonId } : {}),
+      ...parseOptionalLearnerExtras(rawProfile),
     };
   }
 
@@ -329,9 +295,6 @@ export function getLessonMastery(
   passed: number;
   total: number;
   isComplete: boolean;
-  currentStep: number;
-  furthestStep: number;
-  totalSteps: number;
   hasStarted: boolean;
 } {
   const learner =
@@ -341,31 +304,13 @@ export function getLessonMastery(
   const passed = checkpointIds.filter((id) => learner.checkpointAnswers[id]?.passed).length;
   const isComplete =
     Boolean(learner.completedLessons[lesson.id]) || (total > 0 && passed === total);
-
-  const totalSteps = Math.max(1, lesson.steps.length);
-  const stepRecord = learner.lessonStepState[lesson.id];
   const hasStarted =
-    Boolean(stepRecord) ||
-    passed > 0 ||
-    isComplete ||
-    learner.lastVisitedLessonId === lesson.id;
-
-  const currentStep = stepRecord
-    ? Math.min(totalSteps - 1, Math.max(0, stepRecord.currentStep))
-    : 0;
-  const furthestStep = isComplete
-    ? totalSteps - 1
-    : stepRecord
-      ? Math.min(totalSteps - 1, Math.max(currentStep, stepRecord.furthestStep))
-      : 0;
+    passed > 0 || isComplete || learner.lastVisitedLessonId === lesson.id;
 
   return {
     passed,
     total,
     isComplete,
-    currentStep,
-    furthestStep,
-    totalSteps,
     hasStarted,
   };
 }
@@ -375,51 +320,12 @@ export function recordLessonVisit(
   lessonId: string
 ): UserProgressStoreV2 {
   return updateActiveLearner(current, (learner) => {
-    const existingStep = learner.lessonStepState[lessonId];
-    if (learner.lastVisitedLessonId === lessonId && existingStep) {
+    if (learner.lastVisitedLessonId === lessonId) {
       return learner;
     }
     return {
       ...learner,
       lastVisitedLessonId: lessonId,
-      lessonStepState: existingStep
-        ? learner.lessonStepState
-        : {
-            ...learner.lessonStepState,
-            [lessonId]: { currentStep: 0, furthestStep: 0 },
-          },
-    };
-  });
-}
-
-export function recordLessonStep(
-  current: UserProgressStoreV2,
-  lessonId: string,
-  stepIndex: number,
-  totalSteps: number
-): UserProgressStoreV2 {
-  const clamped = Math.max(0, Math.min(Math.max(0, totalSteps - 1), Math.floor(stepIndex)));
-  return updateActiveLearner(current, (learner) => {
-    const prev = learner.lessonStepState[lessonId];
-    const nextFurthest = Math.max(prev?.furthestStep ?? 0, clamped);
-    if (
-      learner.lastVisitedLessonId === lessonId &&
-      prev &&
-      prev.currentStep === clamped &&
-      prev.furthestStep === nextFurthest
-    ) {
-      return learner;
-    }
-    return {
-      ...learner,
-      lastVisitedLessonId: lessonId,
-      lessonStepState: {
-        ...learner.lessonStepState,
-        [lessonId]: {
-          currentStep: clamped,
-          furthestStep: nextFurthest,
-        },
-      },
     };
   });
 }
@@ -461,6 +367,90 @@ export function recordCheckpointAttempt(
       completedLessons: nextCompleted,
     };
   });
+}
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+/**
+ * Calibration + review fields were added after v2 shipped, so they are optional and
+ * parsed leniently: malformed entries are dropped rather than rejecting the whole store.
+ */
+function parseOptionalLearnerExtras(
+  rawProfile: Record<string, unknown>
+): Pick<LearnerProfileProgress, 'calibration' | 'review'> {
+  const out: Pick<LearnerProfileProgress, 'calibration' | 'review'> = {};
+  if (isPlainRecord(rawProfile.calibration)) {
+    const cal: Record<string, CalibrationRecord> = {};
+    for (const [k, v] of Object.entries(rawProfile.calibration)) {
+      if (isPlainRecord(v) && isFiniteNumber(v.estimate) && isFiniteNumber(v.actual) && typeof v.at === 'string') {
+        cal[k] = { estimate: v.estimate, actual: v.actual, at: v.at };
+      }
+    }
+    out.calibration = cal;
+  }
+  if (isPlainRecord(rawProfile.review)) {
+    const rev: Record<string, ReviewCardRecord> = {};
+    for (const [k, v] of Object.entries(rawProfile.review)) {
+      if (
+        isPlainRecord(v) &&
+        isFiniteNumber(v.box) &&
+        typeof v.due === 'string' &&
+        isFiniteNumber(v.seen) &&
+        isFiniteNumber(v.correct)
+      ) {
+        rev[k] = {
+          box: Math.max(0, Math.min(MAX_REVIEW_BOX, Math.floor(v.box))),
+          due: v.due,
+          seen: Math.max(0, Math.floor(v.seen)),
+          correct: Math.max(0, Math.floor(v.correct)),
+          ...(typeof v.lastAnsweredAt === 'string' ? { lastAnsweredAt: v.lastAnsweredAt } : {}),
+        };
+      }
+    }
+    out.review = rev;
+  }
+  return out;
+}
+
+/**
+ * Commits a blind estimate: passes the predict checkpoint, stores the calibration
+ * record, and enrolls the lesson's recall prompts into the spaced-review deck.
+ */
+export function recordEstimate(
+  current: UserProgressStoreV2,
+  lesson: Lesson,
+  checkpointId: string,
+  estimate: number,
+  actual: number,
+  recallKeys: string[],
+  now: Date = new Date()
+): UserProgressStoreV2 {
+  const withCheckpoint = recordCheckpointAttempt(current, lesson, checkpointId, true);
+  return updateActiveLearner(withCheckpoint, (learner) => ({
+    ...learner,
+    calibration: {
+      ...(learner.calibration ?? {}),
+      [checkpointId]: { estimate, actual, at: now.toISOString() },
+    },
+    review: enrollCards(learner.review ?? {}, recallKeys, now),
+  }));
+}
+
+export function recordReviewAnswer(
+  current: UserProgressStoreV2,
+  cardKey: string,
+  correct: boolean,
+  now: Date = new Date()
+): UserProgressStoreV2 {
+  return updateActiveLearner(current, (learner) => ({
+    ...learner,
+    review: {
+      ...(learner.review ?? {}),
+      [cardKey]: scheduleAnswer(learner.review?.[cardKey], correct, now),
+    },
+  }));
 }
 
 export function addLearnerProfile(
@@ -601,7 +591,6 @@ export function resetActiveLearnerProgress(
         createdAt: active.createdAt,
         completedLessons: {},
         checkpointAnswers: {},
-        lessonStepState: {},
       },
     },
   };

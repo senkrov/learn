@@ -10,7 +10,7 @@ import {
   importProgressJSON,
   loadProgress,
   recordCheckpointAttempt,
-  recordLessonStep,
+  recordLessonVisit,
   removeLearnerProfile,
   setThemePreference,
   switchActiveLearner,
@@ -51,12 +51,13 @@ describe('Learn progressStore (learn:progress:v1)', () => {
     installMemoryLocalStorage();
   });
 
-  it('exposes all 4 lessons across 4 domains with 2 earned checkpoints each', () => {
+  it('exposes the featured course lessons and archived legacy lessons with valid checkpoints', () => {
     const all = getAllAvailableLessons();
-    expect(all).toHaveLength(4);
-    expect(DOMAINS.map((d) => d.id)).toEqual(['decisions', 'systems', 'money', 'ai']);
+    expect(all.length).toBe(13);
+    expect(DOMAINS.map((d) => d.id)).toEqual(['physics', 'health', 'money', 'time', 'ai']);
     for (const { lesson } of all) {
-      expect(lesson.checkpoints).toHaveLength(2);
+      expect(DOMAINS.map((d) => d.id)).toContain(lesson.domainId);
+      expect(lesson.checkpoints.length).toBeGreaterThanOrEqual(2);
     }
     expect(PROGRESS_STORAGE_KEY).toBe('learn:progress:v1');
   });
@@ -69,20 +70,24 @@ describe('Learn progressStore (learn:progress:v1)', () => {
 
     const reloaded = loadProgress();
     expect(reloaded.theme).toBe('light');
-    expect(getActiveLearner(reloaded).checkpointAnswers['fp-predict']?.passed).toBe(true);
+    expect(getActiveLearner(reloaded).checkpointAnswers[lesson.checkpoints[0].id]?.passed).toBe(true);
   });
 
-  it('marks a lesson completed only when both checkpoints are earned and isolates learner profiles', () => {
+  it('marks a lesson completed only when all checkpoints are earned and isolates learner profiles', () => {
     const lesson = getAllAvailableLessons()[0].lesson;
     let store = createDefaultProgressStore();
-    store = recordLessonStep(store, lesson.id, 1, lesson.steps.length);
+    store = recordLessonVisit(store, lesson.id);
+    expect(getLessonMastery(store, lesson).hasStarted).toBe(true);
 
-    store = recordCheckpointAttempt(store, lesson, lesson.checkpoints[0].id, true);
-    expect(getLessonMastery(store, lesson).passed).toBe(1);
-    expect(getLessonMastery(store, lesson).isComplete).toBe(false);
+    for (let i = 0; i < lesson.checkpoints.length - 1; i += 1) {
+      store = recordCheckpointAttempt(store, lesson, lesson.checkpoints[i].id, true);
+      expect(getLessonMastery(store, lesson).passed).toBe(i + 1);
+      expect(getLessonMastery(store, lesson).isComplete).toBe(false);
+    }
 
-    store = recordCheckpointAttempt(store, lesson, lesson.checkpoints[1].id, true);
-    expect(getLessonMastery(store, lesson).passed).toBe(2);
+    const last = lesson.checkpoints[lesson.checkpoints.length - 1];
+    store = recordCheckpointAttempt(store, lesson, last.id, true);
+    expect(getLessonMastery(store, lesson).passed).toBe(lesson.checkpoints.length);
     expect(getLessonMastery(store, lesson).isComplete).toBe(true);
 
     store = addLearnerProfile(store, 'Maya');
@@ -92,8 +97,9 @@ describe('Learn progressStore (learn:progress:v1)', () => {
     store = switchActiveLearner(store, 'default');
     expect(getLessonMastery(store, lesson).isComplete).toBe(true);
 
-    const exported = exportProgressJSON(store);
-    const reimported = importProgressJSON(exported);
+    const exported = JSON.parse(exportProgressJSON(store));
+    exported.learners.default.lessonStepState = { [lesson.id]: { currentStep: 0, furthestStep: 0 } };
+    const reimported = importProgressJSON(JSON.stringify(exported));
     expect(reimported.ok).toBe(true);
 
     store = removeLearnerProfile(store, maya.id);

@@ -1,0 +1,35 @@
+import { WaitCurveFigure } from './figures';
+import { BASE, CALM_PCT, base, tryIt } from './model';
+
+<Situation>
+
+At your walk-in clinic, each visit takes <N v={BASE.visitMin} /> minutes. The doctor is with patients <N v={BASE.busyPct} suffix="%" /> of each hour, leaving <N v={BASE.spareMin} /> spare minutes.
+
+</Situation>
+
+<Guess id="bw-guess" question="How long is the average lobby wait?" answer={base.waitMin} min={0} max={120} initial={20} suffix=" min" label="Average wait in minutes">
+
+About <N v={base.waitMin} /> minutes — <N v={base.visits} /> full visits — even though the clinic still has spare time.
+
+</Guess>
+
+<SeeIt figure={<WaitCurveFigure />}>
+
+People arrive in clusters, not like clockwork. Below <N v={CALM_PCT} suffix="%" /> busy, spare gaps clear each rush. At <V p="busyPct" /> busy, lines pile up to <V k="waitMin" /> minutes.
+
+</SeeIt>
+
+<Rule>
+
+Past <N v={CALM_PCT} suffix="%" /> full, small rushes have no gap to clear and waits shoot up. Leave breathing room.
+
+</Rule>
+
+<TryIt
+  id="bw-try"
+  inputs={[
+    { id: 'busy', label: 'How full is the place (or your day)?', suffix: '%', initial: 85, min: 1, max: 99 },
+    { id: 'minutes', label: 'Minutes per visit or task', suffix: 'minutes', initial: 10, min: 0.1, max: 600 },
+  ]}
+  result={tryIt}
+/>

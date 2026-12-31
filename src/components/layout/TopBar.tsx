@@ -1,135 +1,100 @@
-import { Moon, Sun } from 'lucide-react';
-import { DOMAINS } from '../../data/curriculum';
+import { ArrowLeft } from 'lucide-react';
 import { useProgress } from '../../lib/progressContext';
 import type { PillarId } from '../../types/curriculum';
+import { EclipseThemeToggle } from '../ui/EclipseThemeToggle';
 
 interface TopBarProps {
   activePillarId: PillarId;
+  isLesson?: boolean;
   onSelectPillar: (pillarId: PillarId) => void;
   onOpenProgress: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: PillarId; label: string; mobileLabel: string }> = [
-  { id: 'all', label: 'All', mobileLabel: 'All' },
-  ...DOMAINS.map((d) => ({
-    id: d.id as PillarId,
-    label: d.shortTitle,
-    mobileLabel: d.mobileTitle,
-  })),
+export const NAV_ITEMS: Array<{ id: PillarId; label: string }> = [
+  { id: 'all', label: 'Courses' },
+  { id: 'physics', label: 'Physics' },
 ];
 
+/**
+ * Single persistent top bar across Home, course views, and Lessons.
+ * Uses a fixed 56px (`h-14`) 3-column grid so the center nav and right-hand
+ * theme toggle stay at the exact same pixel coordinates on every screen.
+ */
 export function TopBar({
   activePillarId,
+  isLesson = false,
   onSelectPillar,
   onOpenProgress,
 }: TopBarProps) {
-  const { activeLearner, resolvedTheme, toggleTheme } = useProgress();
+  const { activeLearner } = useProgress();
 
   return (
-    <header className="border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-md sticky top-0 z-30">
-      <div className="max-w-[920px] mx-auto px-5 sm:px-6">
-        <div className="h-14 flex items-center justify-between gap-4">
+    <header className="border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-md sticky top-0 z-40">
+      <div className="max-w-[920px] mx-auto px-5 sm:px-6 h-14 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="justify-self-start flex items-center min-w-0">
           <button
             type="button"
             onClick={() => onSelectPillar('all')}
-            className="learn-focus inline-flex items-center min-h-[44px] pr-2 font-serif-editorial text-[20px] font-medium tracking-[-0.018em] text-[var(--fg)] cursor-pointer shrink-0"
+            aria-label={isLesson ? 'Back to courses' : 'Learn home'}
+            className="learn-focus group inline-flex items-center gap-1.5 min-h-[44px] pr-2 text-[var(--fg)] cursor-pointer shrink-0"
           >
-            Learn
+            {isLesson ? (
+              <ArrowLeft
+                className="w-3.5 h-3.5 text-[var(--muted)] group-hover:text-[var(--fg)] transition-colors"
+                strokeWidth={1.8}
+              />
+            ) : null}
+            <span className="font-serif-editorial text-[20px] font-medium tracking-[-0.018em]">
+              Learn
+            </span>
           </button>
-
-          <nav
-            aria-label="Domains"
-            className="hidden md:flex items-center gap-5"
-          >
-            {NAV_ITEMS.map((item) => {
-              const isActive = item.id === activePillarId;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectPillar(item.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`learn-focus inline-flex items-center min-h-[44px] px-1 text-[13.5px] transition-colors cursor-pointer relative ${
-                    isActive
-                      ? 'text-[var(--fg)] font-medium'
-                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {isActive ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--fg)]"
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenProgress}
-              aria-label={`Profiles and progress for ${activeLearner.name}`}
-              className="learn-focus inline-flex items-center min-h-[38px] px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--fg)] transition-colors cursor-pointer max-w-[144px] truncate"
-            >
-              {activeLearner.name}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={
-                resolvedTheme === 'dark'
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode'
-              }
-              title={
-                resolvedTheme === 'dark'
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode'
-              }
-              className="learn-focus inline-flex items-center justify-center w-10 h-10 rounded-md text-[var(--muted)] hover:text-[var(--fg)] transition-colors cursor-pointer"
-            >
-              {resolvedTheme === 'dark' ? (
-                <Sun className="w-4 h-4" strokeWidth={1.6} />
-              ) : (
-                <Moon className="w-4 h-4" strokeWidth={1.6} />
-              )}
-            </button>
-          </div>
         </div>
 
         <nav
-          aria-label="Domains"
-          className="flex md:hidden items-center justify-between gap-1 border-t border-[var(--border)]/60"
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-6 justify-self-center"
         >
           {NAV_ITEMS.map((item) => {
-            const isActive = item.id === activePillarId;
+            const isActive = !isLesson && item.id === activePillarId;
+            const isLessonDomain = isLesson && item.id === activePillarId;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectPillar(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`learn-focus inline-flex items-center justify-center min-h-[44px] px-2 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer relative ${
-                  isActive
+                className={`learn-focus inline-flex items-center h-14 px-1 text-[13.5px] transition-colors cursor-pointer relative ${
+                  isActive || isLessonDomain
                     ? 'text-[var(--fg)] font-medium'
                     : 'text-[var(--muted)] hover:text-[var(--fg)]'
                 }`}
               >
-                <span>{item.mobileLabel}</span>
-                {isActive ? (
+                <span>{item.label}</span>
+                {isActive || isLessonDomain ? (
                   <span
                     aria-hidden="true"
-                    className="absolute left-1.5 right-1.5 bottom-0 h-[1.5px] bg-[var(--fg)]"
+                    className={`absolute left-0 right-0 bottom-0 h-[1.5px] ${
+                      isLessonDomain ? 'bg-[var(--accent-active)]' : 'bg-[var(--fg)]'
+                    }`}
                   />
                 ) : null}
               </button>
             );
           })}
         </nav>
+
+        <div className="justify-self-end flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenProgress}
+            aria-label={`Profiles and progress for ${activeLearner.name}`}
+            className="learn-focus inline-flex items-center min-h-[38px] px-2.5 py-1 rounded-md text-xs text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer max-w-[144px] truncate"
+          >
+            {activeLearner.name}
+          </button>
+
+          <EclipseThemeToggle />
+        </div>
       </div>
     </header>
   );

@@ -1,0 +1,37 @@
+import { DoublingFigure } from './figures';
+import { BASE, base, tryIt } from './model';
+
+<Situation>
+
+You put <N v={BASE.amount} prefix="$" /> into an index fund earning <N v={BASE.ratePct} suffix="%" /> a year and leave it alone.
+
+</Situation>
+
+<Guess id="db-guess" question="How many years until your money doubles?" answer={base.years} min={0} max={30} initial={15} suffix=" years" label="Years until your money doubles">
+
+About <N v={base.years} d={0} /> years, not <N v={100 / BASE.ratePct} d={0} />. Each year’s gain earns gains of its own.
+
+</Guess>
+
+<SeeIt figure={<DoublingFigure />}>
+
+Each dot marks a doubling. At <Scrub p="rate" /> a year, money doubles every <V k="years" d={1} /> years.
+
+In your head, divide <N v={BASE.shortcut} /> by the rate: <V k="quick" d={1} /> years. The same shortcut works for debt.
+
+</SeeIt>
+
+<Rule>
+
+Divide <N v={BASE.shortcut} /> by the yearly rate to see how many years savings or debt takes to double.
+
+</Rule>
+
+<TryIt
+  id="db-try"
+  inputs={[
+    { id: 'rate', label: 'Yearly interest or growth rate', suffix: '%', initial: BASE.ratePct, min: 0.5, max: 50 },
+    { id: 'amount', label: 'Starting balance', prefix: '$', initial: 10000, min: 1, max: 100000000 },
+  ]}
+  result={tryIt}
+/>

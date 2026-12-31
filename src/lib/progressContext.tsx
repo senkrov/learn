@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { themeTransition } from '../engine/themeTransition';
 import type {
   LearnerProfileProgress,
   Lesson,
-  ThemePreference,
   UserProgressStoreV2,
 } from '../types/curriculum';
 import {
@@ -14,7 +14,8 @@ import {
   isLocalStorageAvailable,
   loadProgress,
   recordCheckpointAttempt,
-  recordLessonStep,
+  recordEstimate as recordEstimateInStore,
+  recordReviewAnswer,
   recordLessonVisit,
   removeLearnerProfile,
   renameLearnerProfile,
@@ -31,14 +32,21 @@ interface ProgressContextValue {
   resolvedTheme: 'light' | 'dark';
   storageAvailable: boolean;
   markLessonVisited: (lessonId: string) => void;
-  setLessonStep: (lessonId: string, stepIndex: number, totalSteps: number) => void;
   submitCheckpoint: (lesson: Lesson, checkpointId: string, isCorrect: boolean) => void;
+  recordEstimate: (
+    lesson: Lesson,
+    checkpointId: string,
+    estimate: number,
+    actual: number,
+    recallKeys: string[]
+  ) => void;
+  answerReview: (cardKey: string, correct: boolean) => void;
   addLearner: (name: string) => void;
   switchLearner: (learnerId: string) => void;
   renameLearner: (learnerId: string, newName: string) => void;
   removeLearner: (learnerId: string) => void;
-  setTheme: (theme: 'light' | 'dark') => void;
-  toggleTheme: () => void;
+  setTheme: (theme: 'light' | 'dark', initialMoonOverride?: number) => void;
+  toggleTheme: (initialMoonOverride?: number) => void;
   exportJson: () => string;
   importJson: (rawJson: string) => ValidationResult;
   resetActiveLearner: () => void;
@@ -62,7 +70,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    if (!themeTransition.getSnapshot().active) {
+      document.documentElement.setAttribute('data-theme', resolvedTheme);
+      themeTransition.syncRestingTheme(resolvedTheme);
+    }
   }, [resolvedTheme]);
 
   useEffect(() => {
@@ -79,19 +90,25 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     setProgress((current) => recordLessonVisit(current, lessonId));
   }, []);
 
-  const setLessonStep = useCallback(
-    (lessonId: string, stepIndex: number, totalSteps: number) => {
-      setProgress((current) => recordLessonStep(current, lessonId, stepIndex, totalSteps));
-    },
-    []
-  );
-
   const submitCheckpoint = useCallback(
     (lesson: Lesson, checkpointId: string, isCorrect: boolean) => {
       setProgress((current) => recordCheckpointAttempt(current, lesson, checkpointId, isCorrect));
     },
     []
   );
+
+  const recordEstimate = useCallback(
+    (lesson: Lesson, checkpointId: string, estimate: number, actual: number, recallKeys: string[]) => {
+      setProgress((current) =>
+        recordEstimateInStore(current, lesson, checkpointId, estimate, actual, recallKeys)
+      );
+    },
+    []
+  );
+
+  const answerReview = useCallback((cardKey: string, correct: boolean) => {
+    setProgress((current) => recordReviewAnswer(current, cardKey, correct));
+  }, []);
 
   const addLearner = useCallback((name: string) => {
     setProgress((current) => addLearnerProfile(current, name));
@@ -109,13 +126,15 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     setProgress((current) => removeLearnerProfile(current, learnerId));
   }, []);
 
-  const setTheme = useCallback((theme: 'light' | 'dark') => {
+  const setTheme = useCallback((theme: 'light' | 'dark', initialMoonOverride?: number) => {
+    themeTransition.animateToTheme(theme, initialMoonOverride);
     setProgress((current) => setThemePreference(current, theme));
   }, []);
 
-  const toggleTheme = useCallback(() => {
+  const toggleTheme = useCallback((initialMoonOverride?: number) => {
     setProgress((current) => {
-      const next: ThemePreference = current.theme === 'light' ? 'dark' : 'light';
+      const next: 'light' | 'dark' = current.theme === 'light' ? 'dark' : 'light';
+      themeTransition.animateToTheme(next, initialMoonOverride);
       return setThemePreference(current, next);
     });
   }, []);
@@ -142,8 +161,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       resolvedTheme,
       storageAvailable,
       markLessonVisited,
-      setLessonStep,
       submitCheckpoint,
+      recordEstimate,
+      answerReview,
       addLearner,
       switchLearner,
       renameLearner,
@@ -161,8 +181,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       resolvedTheme,
       storageAvailable,
       markLessonVisited,
-      setLessonStep,
       submitCheckpoint,
+      recordEstimate,
+      answerReview,
       addLearner,
       switchLearner,
       renameLearner,

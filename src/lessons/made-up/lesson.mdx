@@ -1,0 +1,37 @@
+import { PolicyFigure } from './figures';
+import { BASE, base, tryIt } from './model';
+
+<Situation>
+
+You want to return a jacket, so you ask a chatbot the store’s deadline without sharing your receipt. The bot never saw that store’s rules — yet it confidently says <N v={BASE.topGuessDays} suffix=" days" />.
+
+</Situation>
+
+<Guess id="mu-guess" question="How likely is that confident guess to match your receipt?" answer={base.memory.rightPct} min={0} max={100} initial={50} suffix="%" label="Chance the policy is right">
+
+Only <N v={base.memory.rightPct} suffix="%" />. Across <N v={BASE.believable} /> common store policies, it just picks one that sounds normal.
+
+</Guess>
+
+<SeeIt figure={<PolicyFigure />}>
+
+Here are its chances when answering <Toggle p="withSource" />. Your real receipt deadline gets <V k="rightPct" suffix="%" />.
+
+From memory, it guesses in a sure voice. Paste the receipt in, and nearly all the weight lands on the real rule.
+
+</SeeIt>
+
+<Rule>
+
+Without the document in front of it, AI guesses a typical-sounding answer. Paste the receipt, lease, or policy in first.
+
+</Rule>
+
+<TryIt
+  id="mu-try"
+  inputs={[
+    { id: 'believable', label: 'Believable answers it could guess', suffix: 'options', initial: BASE.believable, min: 1, max: 10000 },
+    { id: 'questions', label: 'Questions asked without pasting the source', suffix: 'questions', initial: 10, min: 1, max: 10000 },
+  ]}
+  result={tryIt}
+/>

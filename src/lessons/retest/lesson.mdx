@@ -1,0 +1,38 @@
+import { RetestFigure } from './figures';
+import { BASE, base, tryIt } from './model';
+
+<Situation>
+
+Your home rapid test turns **positive** in a quiet week when only <N v={BASE.oneIn} prefix="1 in " /> people are sick. Each test is <N v={BASE.accuracyPct} suffix="%" /> accurate. Your doctor orders a different lab test before treating you.
+
+</Situation>
+
+<Guess id="rt-guess" question="If that second test is also positive, how likely are you really sick?" answer={base.afterTwoPct} min={0} max={100} initial={50} suffix="%" label="Chance you are really sick after two positives">
+
+It jumps from <N v={base.afterOnePct} d={1} suffix="%" /> to <N v={base.afterTwoPct} d={0} suffix="%" />. A different check clears most false alarms.
+
+</Guess>
+
+<SeeIt figure={<RetestFigure />}>
+
+Out of <N v={BASE.population} /> people, <N v={base.positives1} /> test positive first: <N v={base.real1} /> sick and <N v={base.false1} /> healthy. Next, they take <Toggle p="separate" />.
+
+Still positive: <V k="real2" /> sick people and <V k="false2" /> false alarms.
+
+</SeeIt>
+
+<Rule>
+
+Follow a surprise positive with a different kind of test, not the exact same one twice.
+
+</Rule>
+
+<TryIt
+  id="rt-try"
+  inputs={[
+    { id: 'oneIn', label: 'How common is it right now?', prefix: '1 in', initial: BASE.oneIn, min: 2, max: 1000000 },
+    { id: 'first', label: 'Home or first test accuracy', suffix: '%', initial: BASE.accuracyPct, min: 50, max: 99.99 },
+    { id: 'second', label: 'Clinic lab test accuracy', suffix: '%', initial: 95, min: 50, max: 99.99 },
+  ]}
+  result={tryIt}
+/>

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   Spring1D,
-  applyMagneticDetent,
   stepSpring,
 } from '../engine/spring';
 
@@ -48,16 +47,5 @@ describe('Analytical spring physics (src/engine/spring.ts)', () => {
     expect(Number.isFinite(r.pos)).toBe(true);
     expect(Number.isFinite(r.vel)).toBe(true);
     expect(Math.abs(r.pos - 4)).toBeLessThan(10);
-  });
-
-  it('snaps magnetic detents within radius and preserves raw values outside', () => {
-    expect(applyMagneticDetent(1.94, [1.08, 1.5, 2.0], 0.14)).toEqual({
-      value: 2.0,
-      activeDetent: 2.0,
-    });
-    expect(applyMagneticDetent(1.75, [1.08, 1.5, 2.0], 0.14)).toEqual({
-      value: 1.75,
-      activeDetent: null,
-    });
   });
 });

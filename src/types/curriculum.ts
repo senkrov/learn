@@ -1,39 +1,49 @@
-export type PillarId = 'all' | 'decisions' | 'systems' | 'money' | 'ai';
+export type PillarId = 'all' | 'physics' | 'health' | 'money' | 'time' | 'ai';
 export type DomainId = Exclude<PillarId, 'all'>;
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-export type LessonGlyphId =
-  | 'false-positive-grid'
-  | 'queue-hockey-stick'
-  | 'compounding-wedge'
-  | 'ai-softmax-arcs';
+/** Folder name under `src/lessons/` holding `model.ts`, `figures.tsx`, and `lesson.mdx`. */
+export type LabId = string;
 
-export type LabId =
-  | 'false-positive-trap'
-  | 'queue-jam'
-  | 'compounding-cliff'
-  | 'llm-next-word';
+export type LessonFormat = 'course' | 'legacy';
 
 export interface DomainMeta {
   id: DomainId;
   title: string;
-  shortTitle: string;
-  mobileTitle: string;
   tagline: string;
   accentVar: string;
   accentSoftVar: string;
 }
 
-export interface LabCheckpointMeta {
-  id: string;
-  kind: 'predict' | 'mission';
-  label: string;
+export interface UpcomingLessonMeta {
+  number: string;
+  title: string;
+  summary: string;
 }
 
-export interface LessonStep {
+export interface UnitMeta {
   id: string;
-  heading: string;
-  prose: string;
+  number: number;
+  title: string;
+  summary: string;
+  lessonIds: string[];
+  upcoming?: UpcomingLessonMeta[];
+}
+
+export interface CourseMeta {
+  id: string;
+  domainId: DomainId;
+  title: string;
+  subtitle: string;
+  description: string;
+  audience: string;
+  units: UnitMeta[];
+}
+
+export interface LabCheckpointMeta {
+  id: string;
+  kind: 'predict' | 'mission' | 'check';
+  label: string;
 }
 
 export interface Lesson {
@@ -41,15 +51,22 @@ export interface Lesson {
   slug: string;
   labId: LabId;
   domainId: DomainId;
+  /** Course lessons follow the structured Course > Unit > Lesson standard; legacy lessons are the archived two-minute experiments. */
+  format?: LessonFormat;
+  courseId?: string;
+  unitId?: string;
+  unitTitle?: string;
+  courseTitle?: string;
   number: string;
   title: string;
+  /** The guiding question or lesson summary shown on the home page. */
   question: string;
-  subtitle: string;
+  /** The key takeaway (also printed on the summary sheet). */
   pocketRule: string;
-  glyphId: LessonGlyphId;
+  /** Concrete learning objectives for structured course lessons. */
+  learningObjectives?: string[];
   estimatedMinutes: number;
   checkpoints: LabCheckpointMeta[];
-  steps: LessonStep[];
 }
 
 export interface CompletedLessonRecord {
@@ -63,9 +80,20 @@ export interface CheckpointAnswerRecord {
   attempts: number;
 }
 
-export interface LessonStepProgressRecord {
-  currentStep: number;
-  furthestStep: number;
+/** One committed blind estimate, kept so calibration can be tracked over time. */
+export interface CalibrationRecord {
+  estimate: number;
+  actual: number;
+  at: string;
+}
+
+/** Leitner-box spaced-retrieval card, keyed `${labId}:${promptId}`. */
+export interface ReviewCardRecord {
+  box: number;
+  due: string;
+  seen: number;
+  correct: number;
+  lastAnsweredAt?: string;
 }
 
 export interface LearnerProfileProgress {
@@ -74,8 +102,9 @@ export interface LearnerProfileProgress {
   createdAt: string;
   completedLessons: Record<string, CompletedLessonRecord>;
   checkpointAnswers: Record<string, CheckpointAnswerRecord>;
-  lessonStepState: Record<string, LessonStepProgressRecord>;
   lastVisitedLessonId?: string;
+  calibration?: Record<string, CalibrationRecord>;
+  review?: Record<string, ReviewCardRecord>;
 }
 
 export interface UserProgressStoreV2 {

@@ -60,7 +60,7 @@ export function MasterySummarySheet() {
                 </div>
               </td>
               <td className="py-2 pr-3 text-[#4A4742] align-top whitespace-nowrap">
-                {domain.shortTitle}
+                {domain.title}
               </td>
               <td className="py-2 text-right font-mono-tabular font-semibold whitespace-nowrap align-top">
                 {mastery.isComplete

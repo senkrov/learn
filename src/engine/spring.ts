@@ -4,11 +4,6 @@ export interface SpringStepResult {
   settled: boolean;
 }
 
-export interface MagneticDetentResult {
-  value: number;
-  activeDetent: number | null;
-}
-
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -116,34 +111,4 @@ export class Spring1D {
     this.velocity = res.vel;
     return res.pos;
   }
-}
-
-/**
- * Soft magnetic detent snapping for musical ratios, integer harmonics, or landmark anchors.
- */
-export function applyMagneticDetent(
-  rawValue: number,
-  detents: readonly number[],
-  radius: number
-): MagneticDetentResult {
-  if (radius <= 0 || detents.length === 0 || !Number.isFinite(rawValue)) {
-    return { value: rawValue, activeDetent: null };
-  }
-
-  let bestDetent: number | null = null;
-  let bestDist = Infinity;
-
-  for (const d of detents) {
-    const dist = Math.abs(rawValue - d);
-    if (dist <= radius && dist < bestDist) {
-      bestDist = dist;
-      bestDetent = d;
-    }
-  }
-
-  if (bestDetent !== null) {
-    return { value: bestDetent, activeDetent: bestDetent };
-  }
-
-  return { value: rawValue, activeDetent: null };
 }

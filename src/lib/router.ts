@@ -5,7 +5,7 @@ export type AppRoute =
   | { kind: 'pillar'; pillarId: PillarId }
   | { kind: 'lesson'; slug: string };
 
-const VALID_FILTERS: readonly PillarId[] = ['all', 'decisions', 'systems', 'money', 'ai'];
+const VALID_FILTERS: readonly PillarId[] = ['all', 'physics', 'health', 'money', 'time', 'ai'];
 
 export function parseHashRoute(hash: string): AppRoute {
   const cleaned = hash.replace(/^#\/?/, '').trim();
