@@ -42,7 +42,7 @@ describe('email templates', () => {
     expect(msg.html).toContain('>Learn</a>');
     expect(msg.html).toContain('Confirm my email');
     expect(msg.html).toContain(url);
-    expect(msg.html).toContain('mailto:support@senkrov.com');
+    expect(msg.html).toContain('mailto:bot@senkrov.com');
     expect(msg.html).toContain('<table role="presentation"');
     expect(msg.text).toContain(url);
     expect(msg.text).not.toContain('<');
@@ -64,8 +64,8 @@ describe('email templates', () => {
   });
 
   it('parses display-name sender format', () => {
-    expect(parseFromAddress('Learn <support@senkrov.com>')).toEqual({ email: 'support@senkrov.com', name: 'Learn' });
-    expect(parseFromAddress('support@senkrov.com')).toEqual({ email: 'support@senkrov.com', name: 'Learn' });
+    expect(parseFromAddress('Learn <bot@senkrov.com>')).toEqual({ email: 'bot@senkrov.com', name: 'Learn' });
+    expect(parseFromAddress('bot@senkrov.com')).toEqual({ email: 'bot@senkrov.com', name: 'Learn' });
   });
 });
 
@@ -81,15 +81,15 @@ describe('email sending and logging', () => {
           return { messageId: 'cf-123' };
         },
       },
-      EMAIL_FROM: 'Learn <support@senkrov.com>',
-      EMAIL_REPLY_TO: 'support@senkrov.com',
+      EMAIL_FROM: 'Learn <bot@senkrov.com>',
+      EMAIL_REPLY_TO: 'bot@senkrov.com',
     };
     const sender = createEmailSender(env, liveRequest);
     expect(sender.configured).toBe(true);
     const res = await sender.send({ to: 'ada@example.com', ...buildVerificationEmail('Ada', 'https://x/#/verify-email?token=t') });
     expect(res.ok).toBe(true);
-    expect(sent[0].from).toEqual({ email: 'support@senkrov.com', name: 'Learn' });
-    expect(sent[0].replyTo).toEqual({ email: 'support@senkrov.com', name: 'Learn Support' });
+    expect(sent[0].from).toEqual({ email: 'bot@senkrov.com', name: 'Learn' });
+    expect(sent[0].replyTo).toEqual({ email: 'bot@senkrov.com', name: 'Learn' });
     expect(rows).toHaveLength(1);
     expect(rows[0].slice(2, 8)).toEqual(['email_verify', 'ada@example.com', 'Confirm your email for Learn', 'sent', 'cloudflare', 'cf-123']);
   });
@@ -103,7 +103,7 @@ describe('email sending and logging', () => {
           throw new Error('E_SENDER_NOT_VERIFIED');
         },
       },
-      EMAIL_FROM: 'Learn <support@senkrov.com>',
+      EMAIL_FROM: 'Learn <bot@senkrov.com>',
     };
     const sender = createEmailSender(env, liveRequest);
     await expect(
@@ -118,7 +118,7 @@ describe('email sending and logging', () => {
     const env: WorkerEnv = {
       DB: recordingDb([], true),
       EMAIL: { async send() { return { messageId: 'm' }; } },
-      EMAIL_FROM: 'support@senkrov.com',
+      EMAIL_FROM: 'bot@senkrov.com',
     };
     const sender = createEmailSender(env, liveRequest);
     const res = await sender.send({ to: 'ada@example.com', ...buildVerificationEmail('Ada', 'https://x') });

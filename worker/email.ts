@@ -17,7 +17,7 @@ export interface EmailSender {
   send(message: EmailMessagePayload): Promise<{ ok: boolean; id?: string }>;
 }
 
-export const SUPPORT_EMAIL = 'support@senkrov.com';
+export const SUPPORT_EMAIL = 'bot@senkrov.com';
 const SITE_URL = 'https://learn.senkrov.com';
 
 function isLocalOrigin(request: Request): boolean {
@@ -29,7 +29,7 @@ function isLocalOrigin(request: Request): boolean {
   }
 }
 
-/** Accepts either "support@senkrov.com" or "Learn <support@senkrov.com>". */
+/** Accepts either "bot@senkrov.com" or "Learn <bot@senkrov.com>". */
 export function parseFromAddress(raw: string): SendEmailAddress {
   const trimmed = raw.trim();
   const match = trimmed.match(/^(.*?)\s*<([^<>\s]+)>$/);
@@ -98,7 +98,7 @@ export function createEmailSender(env: WorkerEnv, request: Request): EmailSender
           const res = await binding.send({
             to: message.to,
             from,
-            replyTo: { email: replyTo, name: 'Learn Support' },
+            replyTo: { email: replyTo, name: 'Learn' },
             subject: message.subject,
             text: message.text,
             html: message.html,
