@@ -13,7 +13,7 @@ interface TopBarProps {
   onSelectCourse: (courseId: CourseId) => void;
   onNavigateAbout: () => void;
   onSelectLesson: (slug: string) => void;
-  onOpenProgress: () => void;
+  onNavigateProfile: () => void;
 }
 
 const FALLBACK_SLUG = 'position-velocity-and-acceleration';
@@ -28,7 +28,7 @@ export function TopBar({
   onSelectCourse,
   onNavigateAbout,
   onSelectLesson,
-  onOpenProgress,
+  onNavigateProfile,
 }: TopBarProps) {
   const { activeLearner, learnersList, switchLearner } = useProgress();
   const [open, setOpen] = useState(false);
@@ -249,11 +249,11 @@ export function TopBar({
                     type="button"
                     data-menu-item
                     role="menuitem"
-                    onClick={go(onOpenProgress)}
+                    onClick={go(onNavigateProfile)}
                     className="learn-focus w-full text-left min-h-[40px] px-2.5 rounded-lg flex items-center gap-2 text-[14px] text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors"
                   >
                     <Settings2 className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
-                    Profiles &amp; progress
+                    Profile &amp; progress
                   </button>
                 </div>
               </div>

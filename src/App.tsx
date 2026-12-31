@@ -1,12 +1,13 @@
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { getDomainById, getLessonContextBySlug, type LessonContext } from './data/curriculum';
 import { ProgressProvider } from './lib/progressContext';
 import { useHashRoute } from './lib/router';
 import { TopBar } from './components/layout/TopBar';
+import { Footer } from './components/layout/Footer';
 import { HomeLabsView } from './components/layout/HomeLabsView';
 import { CourseView } from './components/layout/CourseView';
 import { AboutView } from './components/layout/AboutView';
-import { ProgressModal } from './components/layout/ProgressModal';
+import { ProfileView } from './components/layout/ProfileView';
 import { XpToast } from './components/ui/XpToast';
 import { MasterySummarySheet } from './components/layout/MasterySummarySheet';
 import { LessonPage, mdxComponents } from './kit';
@@ -68,8 +69,14 @@ function renderActiveLab(
 }
 
 function LearnShell() {
-  const { route, navigateHome, navigateToCourse, navigateToLesson, navigateToAbout } = useHashRoute();
-  const [progressModalOpen, setProgressModalOpen] = useState(false);
+  const {
+    route,
+    navigateHome,
+    navigateToCourse,
+    navigateToLesson,
+    navigateToAbout,
+    navigateToProfile,
+  } = useHashRoute();
 
   const lessonCtx = route.kind === 'lesson' ? getLessonContextBySlug(route.slug) : undefined;
   const activeCourseId: CourseId | undefined = lessonCtx
@@ -96,8 +103,8 @@ function LearnShell() {
           onNavigateHome={navigateHome}
           onSelectCourse={navigateToCourse}
           onNavigateAbout={navigateToAbout}
+          onNavigateProfile={navigateToProfile}
           onSelectLesson={navigateToLesson}
-          onOpenProgress={() => setProgressModalOpen(true)}
         />
 
         <div className="flex-1 flex flex-col">
@@ -114,6 +121,11 @@ function LearnShell() {
               onSelectCourse={navigateToCourse}
               onStartLiveLesson={() => navigateToLesson('position-velocity-and-acceleration')}
             />
+          ) : route.kind === 'profile' ? (
+            <ProfileView
+              onSelectCourse={navigateToCourse}
+              onSelectLesson={navigateToLesson}
+            />
           ) : (
             <HomeLabsView
               onSelectCourse={navigateToCourse}
@@ -123,13 +135,12 @@ function LearnShell() {
           )}
         </div>
 
-        <XpToast />
-
-        <ProgressModal
-          open={progressModalOpen}
-          onClose={() => setProgressModalOpen(false)}
-          onNavigateLesson={navigateToLesson}
+        <Footer
+          onNavigateAbout={navigateToAbout}
+          onNavigateProfile={navigateToProfile}
         />
+
+        <XpToast />
       </div>
 
       {/* 1-Page Print Summary (`@media print`) */}

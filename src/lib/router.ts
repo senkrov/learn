@@ -5,7 +5,8 @@ export type AppRoute =
   | { kind: 'home' }
   | { kind: 'course'; courseId: CourseId }
   | { kind: 'lesson'; slug: string }
-  | { kind: 'about' };
+  | { kind: 'about' }
+  | { kind: 'profile' };
 
 const VALID_COURSES: readonly CourseId[] = ['physics', 'math', 'biology', 'ai'];
 
@@ -18,6 +19,10 @@ export function parseHashRoute(hash: string): AppRoute {
   const segments = cleaned.split('/').filter(Boolean);
   if (segments[0] === 'about') {
     return { kind: 'about' };
+  }
+
+  if (segments[0] === 'profile') {
+    return { kind: 'profile' };
   }
 
   if (segments[0] === 'lesson' && segments[1]) {
@@ -49,6 +54,10 @@ export function buildLessonHash(slug: string): string {
 
 export function buildAboutHash(): string {
   return '#/about';
+}
+
+export function buildProfileHash(): string {
+  return '#/profile';
 }
 
 export function useHashRoute() {
@@ -84,6 +93,14 @@ export function useHashRoute() {
     [navigate]
   );
   const navigateToAbout = useCallback(() => navigate(buildAboutHash(), { kind: 'about' }), [navigate]);
+  const navigateToProfile = useCallback(() => navigate(buildProfileHash(), { kind: 'profile' }), [navigate]);
 
-  return { route, navigateHome, navigateToCourse, navigateToLesson, navigateToAbout };
+  return {
+    route,
+    navigateHome,
+    navigateToCourse,
+    navigateToLesson,
+    navigateToAbout,
+    navigateToProfile,
+  };
 }
