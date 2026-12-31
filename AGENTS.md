@@ -3,7 +3,7 @@
 # AGENTS.md — Learn (`learn.senkrov.com`)
 
 ## Project Vision
-**Learn** (`https://learn.senkrov.com`, `senkrov/learn`, `v0.1.0`) is modern interactive education built for today’s world and the future — calm borderless aesthetic (`#121210` dark default / `#FAF8F4` warm-paper light), plain everyday language, live simulations, and mastery checks.
+**Learn** (`https://learn.senkrov.com`, `senkrov/learn`, `v0.1.0`) is modern interactive education built for today’s world and the future — calm borderless aesthetic (`#121210` dark default / `#FAF8F4` warm-paper light), plain everyday language, live simulations, and mastery checks. Designed to stay calm and ADHD-friendly without visual overload or unexplained jargon.
 
 Four exact courses (`src/data/curriculum.ts`), 3 units × 3 lessons each (36 lessons total):
 1. **Physics (`physics`)** — First-principles thinking & real-world decisions (Lesson 1.1 is live).
@@ -15,15 +15,18 @@ Four exact courses (`src/data/curriculum.ts`), 3 units × 3 lessons each (36 les
 Read **[COURSE_DESIGN.md](./COURSE_DESIGN.md)** before creating or modifying any lesson or kit module.
 - **Plain language first:** Never introduce unexplained symbols, equations, or notation (`x(t)`, `v₀`, `Δx`, etc.). Explain in everyday, relatable terms or skip the notation entirely. Tie every idea to real life and decisions.
 - **Template structure:** `<LessonObjectives>`, `<Section>`, `<KeyIdea>`, `<InteractiveLab>`, `<WorkedExample>`, and >= 2 mastery checks (`<CheckQuestion>` / `<NumericCheck>`).
+- **Focus Mode (`src/kit/focusMode.tsx`):** On by default for new learners (`focusMode: true`), toggleable inside every lesson and on `#/profile`. Shows one section/checkpoint at a time with a step indicator and one primary `Next` button; extra detail (e.g. `<WorkedExample>` walkthroughs or `<CollapsibleDetail>`) stays collapsed behind `Show more`.
 - **Unmistakable interactivity:** Use consistent `.learn-btn-primary` / `.learn-btn-secondary` buttons, `<ControlSlider>`, bordered controls, icons, hover/focus states, and inline hints. Keep static text and readouts clearly non-clickable.
 - **No repeated copy:** Never repeat the same sentence or phrase in two places on a page.
 
 ## Architecture
-- **Stack:** React 19 + Tailwind CSS v4 + MDX (`@mdx-js/rollup`) + locally bundled variable WOFF2 fonts + Vitest. Zero external CDN requests.
-- **Routes (`src/lib/router.ts`):** Home (`#/`), Course page with Unit Map (`#/course/<courseId>`), Lesson page (`#/lesson/<slug>`), About page (`#/about`).
-- **Live vs. Placeholder lessons:** Live lessons live in `src/lessons/<labId>/` (`<prefix>Math.ts`, `model.ts`, `figures.tsx`, `lesson.mdx`) and are scaffolded with `npm run new-lesson -- <lab-id> <prefix> "<Title>" <courseId>`. Placeholder lessons (`status: 'placeholder'`) render automatically via `src/kit/PlaceholderLesson.tsx` in the exact Lesson 1.1 template structure.
-- **Persistence & Deployment:** Client-side static bundle (`dist/`) deployed to Cloudflare Workers Static Assets (`learn.senkrov.com`); local progress stored under `learn:progress:v1`.
+- **Stack:** React 19 + Tailwind CSS v4 + MDX (`@mdx-js/rollup`) + locally bundled variable WOFF2 fonts + Vitest + Cloudflare Workers Static Assets & D1 (`worker/`, `migrations/`). Zero external CDN requests.
+- **Routes (`src/lib/router.ts`):** Home (`#/`), Course page with Unit Map (`#/course/<courseId>`), Lesson page (`#/lesson/<slug>`), About (`#/about`), and Profile & Progress (`#/profile`).
+- **XP, Levels, Streaks & Badges (`src/lib/xp.ts`, `src/lib/progressStore.ts`):** Pure, tested XP math. Live lesson steps award `+10 XP`, check questions award `+15 XP` (`+5 XP` first-try bonus), and completing a live lesson awards `+40 XP`. Placeholder lessons support an honest "Mark as previewed" toggle with `0 XP`. Gentle daily streak never loses XP when a day is missed.
+- **Learner Accounts (`worker/index.ts`, `worker/api.ts`, `worker/crypto.ts`, `migrations/0001_init.sql`, `src/lib/authContext.tsx`):** Guest mode is the default (`learn:progress:v1` in `localStorage`). Optional email + password accounts use WebCrypto PBKDF2-SHA256 (100k iterations, per-user random salt) and `httpOnly; SameSite=Lax` session cookies (SHA-256 hashed in D1). Signing in or creating an account merges local progress into D1 via union/max (`mergeLearnerProgress`). The `auth_identities` table is pre-structured for future Google Sign-In or email magic links. Static-only `npm run dev` gracefully stays in guest mode when `/api/*` is unavailable.
+- **Live vs. Placeholder lessons:** Live lessons live in `src/lessons/<labId>/` (`<prefix>Math.ts`, `model.ts`, `figures.tsx`, `lesson.mdx`) and are scaffolded with `npm run new-lesson -- <lab-id> <prefix> "<Title>" <courseId>`. Placeholder lessons (`status: 'placeholder'`) render automatically via `src/kit/PlaceholderLesson.tsx`.
 
 ## Verification & Hygiene
 - Run `npx tsc --noEmit`, `npm test`, and `npm run build` before finishing changes.
+- Local full-stack dev: `npm run dev:full` (builds `dist/`, applies local D1 migrations, runs `wrangler dev --local` on `http://127.0.0.1:8788`).
 - Keep `.nsx/`, `.tmp/`, `audit/`, `dist/`, `node_modules/`, and `.wrangler/` untracked.
