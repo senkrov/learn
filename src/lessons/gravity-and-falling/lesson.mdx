@@ -1,0 +1,234 @@
+import { Section1Visual, Section2Visual, Section3Visual } from './explainVisuals';
+import { DropTowerLab } from './figures';
+import { PHONE_DROP_EXAMPLES } from './model';
+
+<LessonObjectives
+  items={[
+    'See why heavy and light objects fall at the exact same rate when air gets out of the way.',
+    'Estimate falling speed and distance using Earth’s simple 10 meters per second each second rule.',
+    'Explain how air drag grows with speed until an object reaches its steady terminal speed.',
+    'Use fall physics to judge real-life risks — from dropped phones to ladders and parachutes.',
+  ]}
+  prerequisites="Lesson 1.1 (speed and acceleration as speed change each second)."
+/>
+
+<Section title="1. Everything falls together when air gets out of the way">
+
+<Explain>
+<Standard>
+<Visual><Section1Visual variant="standard" /></Visual>
+
+Drop a bowling ball and a feather in your living room, and the bowling ball wins easily. It feels obvious that heavier things must fall faster.
+
+Now pump all the air out of the room so nothing gets in the way. Drop them again — **they fall side by side and hit the floor at the exact same instant.** Astronauts even did this on the Moon with a hammer and a feather.
+
+Why? Gravity pulls harder on the heavy ball, *and* the heavy ball is harder to get moving. Those two effects cancel out perfectly, so without air, gravity gives every object the exact same acceleration.
+
+</Standard>
+<Simpler>
+<Visual><Section1Visual variant="simpler" /></Visual>
+
+Drop a heavy rock and a leaf outside. The rock drops straight down while the leaf floats slowly.
+
+It is easy to blame the weight, but **air** is what slowed the leaf down. Take all the air away, and the rock and the leaf fall side by side and land at the exact same instant.
+
+</Simpler>
+<GameWorld>
+<Visual><Section1Visual variant="game" /></Visual>
+
+Drop a heavy iron anvil and a feather in a video game. With **Air Drag ON**, the anvil slams straight down while the feather drifts slowly.
+
+Now switch **Air Drag OFF**. The game's physics engine adds the exact same downward speed to every item every second — heavy or light — so the anvil and the feather drop side by side and tie!
+
+</GameWorld>
+</Explain>
+
+<KeyIdea title="Gravity treats every mass equally">
+
+Without air, **weight does not change how fast something falls**. Air resistance is the only reason a feather loses to a bowling ball.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="2. Speed grows by about 10 meters per second each second">
+
+<Explain>
+<Standard>
+<Visual><Section2Visual variant="standard" /></Visual>
+
+In Lesson 1.1 you saw that **acceleration** means how much your speed changes each second. Near Earth, gravity adds about **10 meters per second** of downward speed every single second (9.8 to be exact, and 10 is close enough for quick mental math).
+
+Drop a phone from a high ledge (ignoring air for a moment):
+
+- **After 1 second:** speed is **10 m/s** (~22 mph), fallen **5 meters**.
+- **After 2 seconds:** speed is **20 m/s** (~45 mph), fallen **20 meters**.
+- **After 3 seconds:** speed is **30 m/s** (~67 mph), fallen **45 meters**.
+
+Notice the same pattern from Lesson 1.1: twice the fall time means **four times** the distance.
+
+</Standard>
+<Simpler>
+<Visual><Section2Visual variant="simpler" /></Visual>
+
+Every second an object falls near Earth, gravity adds **10 meters per second** to its downward speed.
+
+- After **1 second**, it is moving at **10 m/s** and has dropped **5 meters**.
+- After **2 seconds**, it is moving at **20 m/s** and has dropped **20 meters**.
+
+Because it is moving faster during the second second, it covers **four times** the distance in twice the time!
+
+</Simpler>
+<GameWorld>
+<Visual><Section2Visual variant="game" /></Visual>
+
+Your platformer character steps off a high cliff. Every second in the air, gravity adds **10 m/s** to your downward speed:
+
+- **1 second (5 m drop):** 10 m/s — a small bump.
+- **2 seconds (20 m drop):** 20 m/s — heavy fall damage.
+- **3 seconds (45 m drop):** 30 m/s — critical impact!
+
+Even a short extra second in the air turns a safe jump into a brutal landing.
+
+</GameWorld>
+</Explain>
+
+<KeyIdea title="Quick mental rule for falling" tone="secondary">
+
+Add **10 meters per second** of speed for every second of free fall. Because average speed also climbs, falling twice as long covers **4× the height**.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="3. Air pushes back: drag and terminal speed">
+
+<Explain>
+<Standard>
+<Visual><Section3Visual variant="standard" /></Visual>
+
+In real life we move through an ocean of air. As you fall faster, you push through more air each second, so the upward push of **air drag** grows stronger and stronger.
+
+Eventually, upward air drag grows big enough to **match** downward gravity. At that point, the two pushes balance out: your acceleration drops to zero, and you stop speeding up. That steady top speed is called **terminal speed**.
+
+A belly-down skydiver tops out near **55 m/s** (~120 mph). Pull the ripcord and the wide parachute catches huge amounts of air, braking the diver down to a gentle **5 m/s** (~11 mph) landing.
+
+</Standard>
+<Simpler>
+<Visual><Section3Visual variant="simpler" /></Visual>
+
+Air is not empty — you have to push it out of the way as you fall. The faster you fall, the harder the air pushes back up.
+
+Soon the upward push of air matches the downward pull of gravity. When they tie, you stop speeding up and fall at one steady speed called **terminal speed**. Open a wide parachute to catch way more air, and your steady speed drops to a safe **5 m/s**.
+
+</Simpler>
+<GameWorld>
+<Visual><Section3Visual variant="game" /></Visual>
+
+When you jump out of the drop ship in a battle-royale game, your dive speed climbs fast at first. Soon air drag pushes back just as hard as gravity pulls down, capping your speed at a steady **55 m/s** (**terminal speed**).
+
+Deploy your glider, and the wide canopy catches massive air drag — braking you down to a safe **5 m/s** touchdown.
+
+</GameWorld>
+</Explain>
+
+<KeyIdea title="Why rain does not hurt like bullets">
+
+Without air, raindrops falling from clouds would hit like bullets. Air drag caps them at a gentle terminal speed of about **9 m/s** — and tiny insects hit such a low terminal speed that they can survive a fall from any height.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="4. Drop Tower Lab & why fall height matters">
+
+Test how height, shape, and air work together. Try these three quick experiments:
+
+1. Click **Vacuum: ball vs. feather** and hit **Drop both** — watch the steel ball and feather land together.
+2. Switch **Air ON** and drop them again — notice how the feather's speed line goes flat right away at its tiny terminal speed.
+3. Click **Parachute landing** and compare its 5 m/s touchdown with the steel ball's smash speed.
+
+<InteractiveLab
+  title="Drop Tower Lab"
+  hint="Pick a preset, toggle Air ON or Vacuum, or drag the height and time sliders"
+>
+  <DropTowerLab />
+</InteractiveLab>
+
+<WorkedExample
+  title="Real-world decision: why a balcony drop destroys a phone"
+  problem="A phone slips from your pocket (1 meter up), from a second-story balcony (5 meters up), or from a roof (20 meters up). How fast is it moving when it hits concrete?"
+>
+
+**Step 1 — Pocket drop (1 meter):** It only falls for less than half a second, hitting at about **<N v={PHONE_DROP_EXAMPLES.pocket.speed} d={1} suffix=" m/s" />** (around <N v={PHONE_DROP_EXAMPLES.pocket.mph} d={0} suffix=" mph" />). A basic rubber case can absorb that bump.
+
+**Step 2 — Second-story balcony (5 meters):** That takes 1 full second of falling, so it slams into concrete at **<N v={PHONE_DROP_EXAMPLES.balcony.speed} d={0} suffix=" m/s" />** (about **<N v={PHONE_DROP_EXAMPLES.balcony.mph} d={0} suffix=" mph" />**). That is like throwing your phone straight into a brick wall from a moving bike!
+
+**Step 3 — Four-story roof (20 meters):** It falls for 2 seconds and hits near **<N v={PHONE_DROP_EXAMPLES.roof.speed} d={0} suffix=" m/s" />** (about **<N v={PHONE_DROP_EXAMPLES.roof.mph} d={0} suffix=" mph" />**).
+
+**Why this matters for real decisions:** Every meter of height adds real impact energy. That is why a slip from a 3-meter ladder is dramatically more dangerous than stepping off a curb — and why height deserves respect before you climb or lean over a rail.
+
+</WorkedExample>
+
+</Section>
+
+<Section title="5. Check your understanding">
+
+Try these three quick checks to lock in what you learned.
+
+<CheckQuestion
+  id="grav-check-vacuum"
+  question="You drop a heavy bowling ball and a light feather at the exact same moment inside a giant vacuum chamber (all air pumped out). Which hits the floor first?"
+  choices={[
+    'The bowling ball hits first because it weighs much more.',
+    'The feather hits first because it is lighter.',
+    'They hit the floor at the exact same instant.',
+    'Neither falls because there is no air.',
+  ]}
+  correctIndex={2}
+  wrongHints={{
+    0: 'Gravity pulls harder on the bowling ball, but the ball is also harder to get moving — those two cancel out.',
+    1: 'Without air, lightness gives no advantage or disadvantage.',
+    3: 'Gravity still works in a vacuum — that is how the Moon orbits Earth!',
+  }}
+  explanation="Without air resistance, gravity accelerates every object at the exact same rate regardless of weight, so both land at the same instant."
+/>
+
+<CheckQuestion
+  id="grav-check-terminal"
+  question="A skydiver has been falling belly-down for 15 seconds and reaches a steady terminal speed of 55 m/s. What is true right now?"
+  choices={[
+    'Gravity has turned off.',
+    'Upward air drag equals downward gravity, so she stops speeding up.',
+    'She is still gaining 10 m/s of speed every second.',
+    'Air drag is zero.',
+  ]}
+  correctIndex={1}
+  wrongHints={{
+    0: 'Gravity never turns off — she is still falling fast toward Earth!',
+    2: 'At terminal speed, speed stays steady instead of climbing.',
+    3: 'Air drag is what keeps her from speeding up further.',
+  }}
+  explanation="Terminal speed happens when upward air drag grows strong enough to match downward gravity. With the two pulls balanced, acceleration drops to zero and speed stays steady."
+/>
+
+<NumericCheck
+  id="grav-check-speed"
+  question="You drop a small heavy stone off a tall cliff (ignore air resistance, and use 10 m/s each second for gravity). How fast is it falling after 3 seconds?"
+  answer={30}
+  tolerance={0.5}
+  unit="m/s"
+  hint="It starts at 0 m/s and gains 10 m/s every single second for 3 seconds."
+  explanation="Starting from 0 and adding 10 m/s each second for 3 seconds gives 10 × 3 = 30 meters per second."
+/>
+
+<KeyIdea title="Takeaway" tone="pass">
+
+- Without air, **everything falls at the exact same rate** — weight cancels out.
+- Near Earth, free-fall speed grows by about **10 m/s each second**, and doubling fall time covers **4× the height**.
+- In real air, upward **drag** grows with speed until it matches gravity at **terminal speed** — which is how parachutes save lives.
+
+</KeyIdea>
+
+</Section>
+
