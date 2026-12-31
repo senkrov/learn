@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { locateBeat, totalDurationMs } from './animatedTimeline';
 
@@ -16,9 +16,11 @@ export interface AnimatedFrame {
   /** Progress through the current beat, 0..1. Always 1 when motion is reduced. */
   progress: number;
   reducedMotion: boolean;
+  /** True when the visual is narrow, so scenes can use a phone-sized layout. */
+  compact: boolean;
 }
 
-const FrameContext = createContext<AnimatedFrame>({ beat: 0, beatCount: 1, progress: 1, reducedMotion: true });
+const FrameContext = createContext<AnimatedFrame>({ beat: 0, beatCount: 1, progress: 1, reducedMotion: true, compact: false });
 
 /** Read the current beat and progress inside an <Animated> scene. */
 export function useAnimatedFrame(): AnimatedFrame {
@@ -64,6 +66,19 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
   const startedRef = useRef(false);
   const elapsedRef = useRef(0);
   elapsedRef.current = elapsed;
+  const [selectedBeat, setSelectedBeat] = useState<number | null>(null);
+  const [compact, setCompact] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const update = () => setCompact(el.getBoundingClientRect().width < 500);
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Autoplay once when the visual comes into view (never with reduced motion).
   useEffect(() => {
@@ -88,7 +103,9 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const next = Math.min(total, elapsedRef.current + (now - last));
+      // Ignore reverse timestamps and avoid skipping the opening scene after a long stall.
+      const delta = Math.min(100, Math.max(0, now - last));
+      const next = Math.min(total, elapsedRef.current + delta);
       last = now;
       elapsedRef.current = next;
       setElapsed(next);
@@ -104,7 +121,7 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
 
   const pos = locateBeat(beats, elapsed);
   const [stillBeat, setStillBeat] = useState(Math.max(0, beats.length - 1));
-  const currentBeat = reducedMotion ? stillBeat : pos.index;
+  const currentBeat = reducedMotion ? stillBeat : selectedBeat ?? pos.index;
 
   const jumpTo = useCallback(
     (index: number) => {
@@ -119,6 +136,8 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
       // Land on the end of the chosen beat so it shows that beat's finished picture.
       const end = Math.min(total, start + beats[index].durationMs);
       elapsedRef.current = end;
+      // The end of one beat is the start of the next; remember the selected picture.
+      setSelectedBeat(index);
       setElapsed(end);
     },
     [beats, reducedMotion, total]
@@ -130,6 +149,7 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
       setPlaying(false);
       return;
     }
+    setSelectedBeat(null);
     if (elapsedRef.current >= total) {
       elapsedRef.current = 0;
       setElapsed(0);
@@ -139,6 +159,7 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
 
   const replay = () => {
     startedRef.current = true;
+    setSelectedBeat(null);
     elapsedRef.current = 0;
     setElapsed(0);
     setPlaying(true);
@@ -147,8 +168,9 @@ export const Animated: React.FC<AnimatedProps> = ({ beats, label, children }) =>
   const frame: AnimatedFrame = {
     beat: currentBeat,
     beatCount: beats.length,
-    progress: reducedMotion ? 1 : pos.progress,
+    progress: reducedMotion || selectedBeat !== null ? 1 : pos.progress,
     reducedMotion,
+    compact,
   };
   const caption = beats[currentBeat]?.caption ?? '';
 

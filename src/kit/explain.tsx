@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { createContext, useContext, useId, useState } from 'react';
 import { useProgress } from '../lib/progressContext';
 import type { ExplainStyle } from '../types/curriculum';
 
@@ -90,6 +90,33 @@ function collectVariants(children: React.ReactNode): Partial<Record<ExplainStyle
   return out;
 }
 
+
+const ShownStyleContext = createContext<ExplainStyle | undefined>(undefined);
+
+export function useShownExplainStyle(): ExplainStyle | undefined {
+  return useContext(ShownStyleContext);
+}
+
+type SharedLabMarker = React.FC<{ children: React.ReactNode }> & { isSharedLab: true };
+
+/** One persistent interactive lab shared by all explanation variants. */
+export const SharedLab: SharedLabMarker = Object.assign(
+  (({ children }: { children: React.ReactNode }) => <>{children}</>) as React.FC<{ children: React.ReactNode }>,
+  { isSharedLab: true as const }
+);
+
+function findSharedLab(children: React.ReactNode): React.ReactNode {
+  let found: React.ReactNode = null;
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === SharedLab) found = child;
+    else if (child.type === React.Fragment) {
+      found = findSharedLab((child.props as { children?: React.ReactNode }).children) ?? found;
+    }
+  });
+  return found;
+}
+
 export interface ExplainProps {
   children: React.ReactNode;
 }
@@ -126,10 +153,6 @@ export const Explain: React.FC<ExplainProps> = ({ children }) => {
   const variants = collectVariants(children);
   const available = EXPLAIN_STYLE_ORDER.filter((style) => variants[style] !== undefined);
 
-  if (available.length === 0) {
-    return <>{children}</>;
-  }
-
   const preferred = activeLearner.explainStyle ?? 'standard';
   const wanted = localChoice ?? preferred;
   const shown: ExplainStyle = available.includes(wanted)
@@ -138,7 +161,12 @@ export const Explain: React.FC<ExplainProps> = ({ children }) => {
       ? 'standard'
       : available[0];
 
+  if (available.length === 0) {
+    return <>{children}</>;
+  }
+
   return (
+    <ShownStyleContext.Provider value={shown}>
     <div className="my-2">
       {available.length > 1 ? (
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -176,7 +204,9 @@ export const Explain: React.FC<ExplainProps> = ({ children }) => {
         </div>
       ) : null}
       {variants[shown]?.visual ? <div key={shown}>{variants[shown]?.visual}</div> : null}
+      {findSharedLab(children)}
       <div>{variants[shown]?.content}</div>
     </div>
+    </ShownStyleContext.Provider>
   );
 };

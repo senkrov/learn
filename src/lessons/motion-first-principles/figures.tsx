@@ -1,6 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { ControlSlider } from '../../kit/course';
+import { useShownExplainStyle } from '../../kit/explain';
+import { useProgress } from '../../lib/progressContext';
+import { useElementSize } from '../../kit/figures/Figure';
+import { MotionGuide, useMotionGuide } from './motionGuide';
 import { useLessonStore, useParam } from '../../kit/store';
 import { clamp } from '../../engine/spring';
 import { AREA_DEMO, MOTION_PRESETS } from './model';
@@ -209,6 +213,12 @@ export const MotionWorkbench: React.FC = () => {
   const t = useParam<number>('t');
 
   const [playing, setPlaying] = useState(false);
+  const shownStyle = useShownExplainStyle();
+  const { activeLearner } = useProgress();
+  const style = shownStyle ?? activeLearner.explainStyle ?? 'standard';
+  const game = style === 'game';
+  const guide = useMotionGuide(store, () => setPlaying(false));
+  const [trackRef, trackSize] = useElementSize<HTMLDivElement>();
 
   useEffect(() => {
     if (!playing) return;
@@ -270,6 +280,7 @@ export const MotionWorkbench: React.FC = () => {
   )?.id;
 
   const applyPreset = (preset: (typeof MOTION_PRESETS)[number]) => {
+    guide.stop();
     setPlaying(false);
     store.setParam('v0', preset.v0);
     store.setParam('a', preset.a);
@@ -277,6 +288,7 @@ export const MotionWorkbench: React.FC = () => {
   };
 
   const handleTogglePlay = () => {
+    guide.stop();
     if (!playing && t >= T_MAX - 0.05) {
       store.setParam('t', 0);
     }
@@ -284,23 +296,107 @@ export const MotionWorkbench: React.FC = () => {
   };
 
   const handleReset = () => {
+    guide.stop();
     setPlaying(false);
     store.setParam('t', 0);
   };
 
-  const trackW = 600;
-  const trackH = 114;
-  const trackPad = 36;
+  const trackW = trackSize.width > 0 ? Math.round(trackSize.width) : 600;
+  const narrowTrack = trackW < 480;
+  const trackPad = narrowTrack ? 30 : 38;
+  const trackFont = narrowTrack ? 12 : 13;
   const tx = (xVal: number) =>
     trackPad + ((clamp(xVal, xExtent[0], xExtent[1]) - xExtent[0]) / (xExtent[1] - xExtent[0])) * (trackW - trackPad * 2);
   const puckX = tx(state.x);
   const originX = tx(0);
 
-  const vArrowPx = clamp(state.v * 7.5, -90, 90);
-  const aArrowPx = clamp(state.a * 18, -68, 68);
+  // Lay out labels for the whole run so the track keeps a steady height while playing.
+  const labelLayout = useMemo(() => {
+    const format = (times: number[]) => {
+      const consecutive = times.every((n, i) => i === 0 || n === times[i - 1] + 1);
+      return (times.length > 2 && consecutive
+        ? times[0] + '–' + times[times.length - 1] + ' s'
+        : times.join(', ') + ' s');
+    };
+    const samples = Array.from({ length: T_MAX + 1 }, (_, sec) => ({
+      sec,
+      x: trackPad + ((clamp(positionAt(0, v0, a, sec), xExtent[0], xExtent[1]) - xExtent[0]) / (xExtent[1] - xExtent[0])) * (trackW - trackPad * 2),
+    }));
+
+    const build = (mergeDistance: number) => {
+      const groups: Array<{ x: number; times: number[] }> = [];
+      for (const s of samples) {
+        const same = groups.find((g) => Math.abs(g.x - s.x) < mergeDistance && g.times.length < 9);
+        if (same) same.times.push(s.sec);
+        else groups.push({ x: s.x, times: [s.sec] });
+      }
+      const occupied: Array<Array<[number, number]>> = [];
+      const labels = groups.map((g) => {
+        const label = format(g.times);
+        const w = label.length * trackFont * 0.61 + 4;
+        const center = clamp(g.x, Math.min(w / 2 + 2, trackW / 2), Math.max(trackW - w / 2 - 2, trackW / 2));
+        const left = center - w / 2;
+        const right = center + w / 2;
+        let row = 0;
+        while (occupied[row]?.some(([l, r]) => left < r + 5 && right > l - 5)) row++;
+        if (!occupied[row]) occupied[row] = [];
+        occupied[row].push([left, right]);
+        return { x: g.x, times: g.times, center, row };
+      });
+      return { rows: Math.max(1, occupied.length), labels, format };
+    };
+    // Keep separate locations separate; combine only when no readable rows remain.
+    let layout = build(2);
+    for (let distance = 12; layout.rows > 4 && distance <= 160; distance += 12) layout = build(distance);
+    return layout;
+  }, [v0, a, xExtent, trackPad, trackW, trackFont]);
+
+  const trackY = game ? 112 : 84;
+  const timeY = trackY + 29;
+  const rowHeight = 21;
+  const meterY = timeY + (labelLayout.rows - 1) * rowHeight + 35;
+  const trackH = meterY + 10;
+
+  const vArrowPx = clamp(puckX + clamp(state.v * 7.5, -90, 90), 8, trackW - 8) - puckX;
+  const aArrowPx = clamp(puckX + clamp(state.a * 18, -68, 68), 8, trackW - 8) - puckX;
+
+  const arrowLabelX = (arrow: number, labelWidth: number) => {
+    const offset = 12 + labelWidth / 2;
+    const opposite = arrow >= 0 ? puckX - offset : puckX + offset;
+    if (opposite - labelWidth / 2 >= 2 && opposite + labelWidth / 2 <= trackW - 2) return opposite;
+    return clamp(puckX + arrow + (arrow >= 0 ? offset : -offset), labelWidth / 2 + 2, trackW - labelWidth / 2 - 2);
+  };
+
+  const leftMeter = String(xExtent[0]).replace('-', '−') + ' m';
+  const rightMeter = xExtent[1] + ' m';
+  const meterWidth = (label: string) => label.length * trackFont * 0.62 + 2;
+  const startHalf = meterWidth('Start (0 m)') / 2;
+  const leftMeterEnd = 4 + meterWidth(leftMeter);
+  const rightMeterStart = trackW - 4 - meterWidth(rightMeter);
+  const meterLabels = (() => {
+    let startCenter = clamp(originX, startHalf + 2, trackW - startHalf - 2);
+    let showLeft = true;
+    let showRight = true;
+    // Keep the start label close to the origin; hide an endpoint only if necessary.
+    if (startCenter - startHalf < leftMeterEnd + 8) {
+      const shifted = leftMeterEnd + 8 + startHalf;
+      if (shifted - originX <= 22) startCenter = shifted;
+      else showLeft = false;
+    }
+    if (startCenter + startHalf > rightMeterStart - 8) {
+      const shifted = rightMeterStart - 8 - startHalf;
+      if (originX - shifted <= 22) startCenter = shifted;
+      else showRight = false;
+    }
+    return { startCenter, showLeft, showRight };
+  })();
+
+  const markerSuffix = useId().replace(/:/g, '');
+  const vMarker = 'arrow-v-' + markerSuffix;
+  const aMarker = 'arrow-a-' + markerSuffix;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-motion-lab={style}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-mono-tabular text-[var(--muted)] mr-1">Try a scenario:</span>
         {MOTION_PRESETS.map((preset) => {
@@ -324,11 +420,11 @@ export const MotionWorkbench: React.FC = () => {
       </div>
 
       <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/75 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 text-[12px]">
-          <span className="font-mono-tabular text-[var(--muted)]">
-            Straight track (each dot shows where the puck was 1 second apart)
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 text-[12.5px]">
+          <span className="text-[var(--muted)]">
+            {game ? 'Game level: each dot marks one second' : 'Straight track: each dot marks one second'}
           </span>
-          <div className="flex items-center gap-3 font-mono-tabular text-[11.5px]">
+          <div className="flex items-center gap-3 text-[12px]">
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent-active)' }}>
               <span className="w-3 h-[2.5px] rounded-full bg-[var(--accent-active)]" />
               Speed & direction
@@ -340,101 +436,99 @@ export const MotionWorkbench: React.FC = () => {
           </div>
         </div>
 
-        <svg
-          viewBox={`0 0 ${trackW} ${trackH}`}
-          className="w-full h-[106px] select-none"
-          role="img"
-          aria-label={`Motion track showing object at ${state.x.toFixed(1)} meters, moving at ${state.v.toFixed(1)} meters per second, accelerating by ${state.a.toFixed(1)} meters per second each second.`}
-        >
-          <defs>
-            <marker id="arrow-v" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-active)" />
-            </marker>
-            <marker id="arrow-a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diagram-secondary)" />
-            </marker>
-          </defs>
+        <div ref={trackRef} className="w-full">
+          <svg
+            viewBox={'0 0 ' + trackW + ' ' + trackH}
+            className="block w-full h-auto select-none"
+            role="img"
+            aria-label={'Motion track showing object at ' + state.x.toFixed(1) + ' meters, moving at ' + state.v.toFixed(1) + ' meters per second, accelerating by ' + state.a.toFixed(1) + ' meters per second each second.'}
+          >
+            <defs>
+              <marker id={vMarker} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-active)" />
+              </marker>
+              <marker id={aMarker} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diagram-secondary)" />
+              </marker>
+            </defs>
 
-          <line x1={trackPad} x2={trackW - trackPad} y1={66} y2={66} stroke="var(--border-strong)" strokeWidth={3} strokeLinecap="round" />
+            {game ? <rect x={trackPad} y={trackY} width={trackW - trackPad * 2} height={12} fill="var(--accent-active)" opacity={0.14} /> : null}
+            <line x1={trackPad} x2={trackW - trackPad} y1={trackY} y2={trackY} stroke={game ? 'var(--accent-active)' : 'var(--diagram-axis)'} strokeWidth={3} strokeLinecap="round" />
+            <line x1={originX} x2={originX} y1={trackY - 12} y2={trackY + 12} stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="3 2" />
 
-          <line x1={originX} x2={originX} y1={52} y2={82} stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="3 2" />
-          <text x={originX} y={98} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
-            Start (0 m)
-          </text>
+            {strobeDots.map((d) => (
+              <circle key={d.sec} cx={tx(d.x)} cy={trackY} r={4.5} fill="var(--accent-active)" fillOpacity={0.65} />
+            ))}
 
-          <text x={trackPad} y={98} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
-            {xExtent[0]} m
-          </text>
-          <text x={trackW - trackPad} y={98} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
-            {xExtent[1]} m
-          </text>
+            {labelLayout.labels.map((label) => {
+              const current = label.times.filter((sec) => sec <= Math.floor(t + 1e-6));
+              if (current.length === 0) return null;
+              const y = timeY + label.row * rowHeight;
+              return (
+                <g key={label.times[0]} data-time-label>
+                  <line x1={label.x} y1={trackY + 5} x2={label.x} y2={trackY + 12}
+                    stroke="var(--diagram-axis)" strokeWidth={1} />
+                  <text x={label.center} y={y} textAnchor="middle" fontSize={trackFont} fontFamily="var(--font-mono)" fill="var(--fg)">
+                    {labelLayout.format(current)}
+                  </text>
+                </g>
+              );
+            })}
 
-          {strobeDots.map((d) => (
-            <g key={d.sec}>
-              <circle cx={tx(d.x)} cy={66} r={4} fill="var(--accent-active)" fillOpacity={0.28} />
-              <text x={tx(d.x)} y={84} textAnchor="middle" fontSize={9.5} fontFamily="var(--font-mono)" fill="var(--muted)">
-                {d.sec}s
+            <line x1={trackPad} x2={trackW - trackPad} y1={meterY - 20} y2={meterY - 20} stroke="var(--border)" strokeWidth={1} />
+            {meterLabels.showLeft ? (
+              <text data-meter-label x={4} y={meterY} textAnchor="start" fontSize={trackFont} fontFamily="var(--font-mono)" fill="var(--muted)">
+                {String(xExtent[0]).replace('-', '−')} m
               </text>
-            </g>
-          ))}
-
-          {Math.abs(vArrowPx) > 4 ? (
-            <g>
-              <line
-                x1={puckX}
-                y1={40}
-                x2={puckX + vArrowPx}
-                y2={40}
-                stroke="var(--accent-active)"
-                strokeWidth={2.6}
-                markerEnd="url(#arrow-v)"
-              />
-              <text
-                x={puckX + vArrowPx / 2}
-                y={31}
-                textAnchor="middle"
-                fontSize={10}
-                fontFamily="var(--font-mono)"
-                fontWeight={600}
-                fill="var(--accent-active)"
-              >
-                speed
-              </text>
-            </g>
-          ) : (
-            <text x={puckX} y={36} textAnchor="middle" fontSize={10} fontFamily="var(--font-mono)" fontWeight={600} fill="var(--accent-active)">
-              speed = 0
+            ) : null}
+            <text data-meter-label x={meterLabels.startCenter} y={meterY} textAnchor="middle" fontSize={trackFont} fontFamily="var(--font-mono)" fill="var(--fg)" fontWeight={600}>
+              Start (0 m)
             </text>
-          )}
-
-          {Math.abs(aArrowPx) > 4 ? (
-            <g>
-              <line
-                x1={puckX}
-                y1={16}
-                x2={puckX + aArrowPx}
-                y2={16}
-                stroke="var(--diagram-secondary)"
-                strokeWidth={2.4}
-                markerEnd="url(#arrow-a)"
-              />
-              <text
-                x={puckX + aArrowPx + (aArrowPx > 0 ? 16 : -16)}
-                y={19.5}
-                textAnchor="middle"
-                fontSize={10}
-                fontFamily="var(--font-mono)"
-                fontWeight={600}
-                fill="var(--diagram-secondary)"
-              >
-                accel
+            {meterLabels.showRight ? (
+              <text data-meter-label x={trackW - 4} y={meterY} textAnchor="end" fontSize={trackFont} fontFamily="var(--font-mono)" fill="var(--muted)">
+                {xExtent[1]} m
               </text>
-            </g>
-          ) : null}
+            ) : null}
 
-          <circle cx={puckX} cy={66} r={10} fill="var(--accent-active)" stroke="var(--surface)" strokeWidth={2.5} />
-          <circle cx={puckX} cy={66} r={3} fill="var(--surface)" />
-        </svg>
+            {Math.abs(vArrowPx) > 4 ? (
+              <g>
+                <line x1={puckX} y1={44} x2={puckX + vArrowPx} y2={44} stroke="var(--accent-active)" strokeWidth={2.6} markerEnd={'url(#' + vMarker + ')'} />
+                <text x={arrowLabelX(vArrowPx, 44)} y={48} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--accent-active)">
+                  speed
+                </text>
+              </g>
+            ) : (
+              <text x={clamp(puckX, 38, trackW - 38)} y={48} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--accent-active)">
+                speed = 0
+              </text>
+            )}
+
+            {Math.abs(aArrowPx) > 4 ? (
+              <g>
+                <line x1={puckX} y1={18} x2={puckX + aArrowPx} y2={18} stroke="var(--diagram-secondary)" strokeWidth={2.4} markerEnd={'url(#' + aMarker + ')'} />
+                <text x={arrowLabelX(aArrowPx, 88)} y={22} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--diagram-secondary)">
+                  acceleration
+                </text>
+              </g>
+            ) : null}
+
+            {game ? (
+              <g transform={'translate(' + puckX + ' ' + (trackY - 3) + ') scale(' + (state.v < 0 ? -0.85 : 0.85) + ' 0.85)'}>
+                <g stroke="var(--accent-active)" strokeWidth={4} strokeLinecap="round" fill="none">
+                  <circle cx={0} cy={-44} r={7} fill="var(--accent-active)" stroke="none" />
+                  <rect x={-6} y={-37} width={12} height={17} rx={4} fill="var(--accent-active)" stroke="none" />
+                  <path d="M-11 -25 L0 -33 L11 -25 M-8 0 L0 -20 L8 0" />
+                </g>
+              </g>
+            ) : (
+              <g>
+                <circle cx={puckX} cy={trackY} r={10} fill="var(--accent-active)" stroke="var(--surface)" strokeWidth={2.5} />
+                <circle cx={puckX} cy={trackY} r={3} fill="var(--surface)" />
+              </g>
+            )}
+          </svg>
+        </div>
+        <MotionGuide guide={guide} style={style} />
       </div>
 
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/50 p-3">

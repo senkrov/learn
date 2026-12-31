@@ -1,5 +1,6 @@
 import { MotionWorkbench, SlopeAreaExplorer } from './figures';
-import { Section1Visual, Section2Visual, Section3Visual, Section4Visual } from './explainVisuals';
+import { Section1Visual, Section3Visual, Section4Visual } from './explainVisuals';
+import { SharedLab } from '../../kit/explain';
 import { WORKED_BRAKE } from './model';
 
 <LessonObjectives
@@ -70,17 +71,17 @@ Think of a character in a side-scrolling video game, walking along a long, flat 
 <Section title="2. Play with the live Motion Lab">
 
 <Explain>
-<Standard>
-<Visual><Section2Visual variant="standard" /></Visual>
-
-Press **Play**, pick a scenario, or drag anywhere on the graphs below. The puck on the track and all three graphs stay locked together frame by frame so you can *see* how speed and acceleration shape motion.
-
+<SharedLab>
 <InteractiveLab
   title="Live 1D Motion Workbench"
   hint="Pick a scenario, press Play, or drag any graph"
 >
   <MotionWorkbench />
 </InteractiveLab>
+</SharedLab>
+<Standard>
+
+Press **Play**, pick a scenario, or drag anywhere on the graphs above. The puck on the track and all three graphs stay locked together frame by frame so you can *see* how speed and acceleration shape motion.
 
 Try these three quick experiments in the lab:
 
@@ -90,7 +91,6 @@ Try these three quick experiments in the lab:
 
 </Standard>
 <Simpler>
-<Visual><Section2Visual variant="simpler" /></Visual>
 
 Press **Play**, pick a scenario, or drag on the graphs. The puck on the track and the graphs always move together, so you can watch how speed changes.
 
@@ -102,7 +102,6 @@ Try these three quick experiments:
 
 </Simpler>
 <GameWorld>
-<Visual><Section2Visual variant="game" /></Visual>
 
 Think of the puck as a game character on a straight practice level, with the graphs showing its stats over time. Press **Play**, pick a scenario, or drag on the graphs to move through the level.
 
@@ -114,6 +113,7 @@ Try these three quick experiments:
 
 </GameWorld>
 </Explain>
+
 
 </Section>
 

@@ -102,5 +102,5 @@ Think of a character in a side-scrolling video game…
 - **Scenes:** the child SVG reads `useAnimatedFrame()` → `{ beat, beatCount, progress, reducedMotion }`. Use `phase()` to split one beat into ordered moments and `motionAt()` so positions and speeds stay physically consistent with the text.
 - **Playback:** autoplays once when it scrolls into view, then rests on the final frame. Controls are calm: play/pause, replay, and clickable beat dots. With `prefers-reduced-motion`, beats show as still frames stepped through with the dots.
 - **Style:** SVG only, course accent colours, works in dark and light themes, responsive on mobile, no flashing.
-- Keep interactive labs outside `<Explain>`, as before.
+- Keep interactive labs outside `<Explain>`, as before. If a lab also serves as the section's only animated visual, put that single lab in `<SharedLab>` as a direct child of `<Explain>` (not inside one variant). It appears below the switcher and keeps its state when the learner switches styles.
 

@@ -15,11 +15,11 @@ type Actor = 'car' | 'walker' | 'hero';
 type Setting = 'street' | 'sidewalk' | 'level';
 
 const fmtSpeed = (v: number) => {
-  const r = Math.round(v * 10) / 10;
+  const r = Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
   return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(Number.isInteger(r) ? 0 : 1);
 };
 const fmtPos = (x: number) => {
-  const r = Math.round(x);
+  const r = Number.isFinite(x) ? Math.round(x) : 0;
   return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r);
 };
 
@@ -73,84 +73,101 @@ function Hero({ x, y, face = 1, stride = 0, sprint = false }: { x: number; y: nu
   );
 }
 
-function ActorShape({ kind, x, y, face, stride, sprint }: { kind: Actor; x: number; y: number; face?: number; stride?: number; sprint?: boolean }) {
-  if (kind === 'car') return <Car x={x} y={y} face={face} />;
-  if (kind === 'walker') return <Walker x={x} y={y} face={face} stride={stride} />;
-  return <Hero x={x} y={y} face={face} stride={stride} sprint={sprint} />;
+function ActorShape({ kind, x, y, face = 1, stride = 0, sprint = false, scale = 1 }: { kind: Actor; x: number; y: number; face?: number; stride?: number; sprint?: boolean; scale?: number }) {
+  let actor;
+  if (kind === 'car') actor = <Car x={0} y={0} face={face} />;
+  else if (kind === 'walker') actor = <Walker x={0} y={0} face={face} stride={stride} />;
+  else actor = <Hero x={0} y={0} face={face} stride={stride} sprint={sprint} />;
+  return <g transform={'translate(' + x + ' ' + y + ') scale(' + scale + ')'}>{actor}</g>;
 }
 
-/** Horizontal arrow with a label. dir = 1 right, -1 left. */
-function Arrow({ x, y, dir, length, color, label, dashed }: { x: number; y: number; dir: 1 | -1; length: number; color: string; label?: string; dashed?: boolean }) {
+/** Horizontal arrow. Labels live in fixed rows above each scene. */
+function Arrow({ x, y, dir, length, color }: { x: number; y: number; dir: 1 | -1; length: number; color: string }) {
   const len = Math.max(0, length);
   if (len < 2) return null;
   const tip = x + dir * len;
+  const head = Math.min(9, len);
   return (
     <g>
-      <line x1={x} y1={y} x2={tip - dir * 7} y2={y} stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray={dashed ? '5 4' : undefined} />
-      <path d={'M' + tip + ' ' + y + ' L' + (tip - dir * 9) + ' ' + (y - 5.5) + ' L' + (tip - dir * 9) + ' ' + (y + 5.5) + ' Z'} fill={color} />
-      {label ? (
-        <text x={x + dir * len * 0.5} y={y - 9} textAnchor="middle" fontSize={12.5} fontWeight={600} fill={color}>
-          {label}
-        </text>
-      ) : null}
+      <line x1={x} y1={y} x2={tip - dir * Math.min(7, len)} y2={y} stroke={color} strokeWidth={3} strokeLinecap="round" />
+      <path d={'M' + tip + ' ' + y + ' L' + (tip - dir * head) + ' ' + (y - 5.5) + ' L' + (tip - dir * head) + ' ' + (y + 5.5) + ' Z'} fill={color} />
     </g>
   );
 }
 
-function Readout({ x, y, text, color = FG }: { x: number; y: number; text: string; color?: string }) {
+function VerticalArrow({ x, y, dir, length, color }: { x: number; y: number; dir: -1 | 1; length: number; color: string }) {
+  if (length < 2) return null;
+  const tip = y + dir * length;
+  const head = Math.min(9, length);
   return (
-    <text x={x} y={y} textAnchor="middle" fontSize={13.5} fontWeight={600} fill={color} className="font-mono-tabular">
-      {text}
+    <g>
+      <line x1={x} y1={y} x2={x} y2={tip - dir * head * 0.7} stroke={color} strokeWidth={3} strokeLinecap="round" />
+      <path d={'M' + x + ' ' + tip + ' L' + (x - 5.5) + ' ' + (tip - dir * head) + ' L' + (x + 5.5) + ' ' + (tip - dir * head) + ' Z'} fill={color} />
+    </g>
+  );
+}
+
+function Label({ x, y, children, color = FG, size, anchor = 'middle', weight = 600 }: {
+  x: number; y: number; children: React.ReactNode; color?: string; size?: number;
+  anchor?: 'start' | 'middle' | 'end'; weight?: number;
+}) {
+  const { compact } = useAnimatedFrame();
+  return (
+    <text x={x} y={y} textAnchor={anchor} fontSize={size ?? (compact ? 16 : 15)} fontWeight={weight} fill={color}>
+      {children}
     </text>
   );
 }
 
-/** Ground line for a setting, with meter ticks from min to max. */
-function Ground({ setting, xOf, min, max, y }: { setting: Setting; xOf: (m: number) => number; min: number; max: number; y: number }) {
-  const ticks = [];
+function useSceneSize() {
+  const { compact } = useAnimatedFrame();
+  const width = compact ? 380 : 640;
+  return { compact, width, center: width / 2 };
+}
+
+/** Ground line with meter labels placed below the surface. */
+function Ground({ setting, xOf, min, max, y, step = 5 }: {
+  setting: Setting; xOf: (m: number) => number; min: number; max: number; y: number; step?: number;
+}) {
+  const { compact, width } = useSceneSize();
+  const ticks: number[] = [];
   for (let m = min; m <= max; m += 5) ticks.push(m);
+  const left = Math.max(4, xOf(min) - 16);
+  const right = Math.min(width - 4, xOf(max) + 16);
   return (
     <g>
-      {setting === 'level' ? (
-        <>
-          <rect x={xOf(min) - 20} y={y} width={xOf(max) - xOf(min) + 40} height={26} fill={ACCENT} opacity={0.1} />
-          <line x1={xOf(min) - 20} y1={y} x2={xOf(max) + 20} y2={y} stroke={ACCENT} strokeWidth={3} />
-        </>
-      ) : setting === 'sidewalk' ? (
-        <>
-          <rect x={xOf(min) - 20} y={y} width={xOf(max) - xOf(min) + 40} height={22} fill={FG} opacity={0.05} />
-          <line x1={xOf(min) - 20} y1={y} x2={xOf(max) + 20} y2={y} stroke={BORDER} strokeWidth={2.5} />
-        </>
-      ) : (
-        <>
-          <rect x={xOf(min) - 20} y={y} width={xOf(max) - xOf(min) + 40} height={34} fill={FG} opacity={0.06} />
-          <line x1={xOf(min) - 20} y1={y} x2={xOf(max) + 20} y2={y} stroke={BORDER} strokeWidth={2} />
-          <line x1={xOf(min) - 20} y1={y + 30} x2={xOf(max) + 20} y2={y + 30} stroke={MUTED} strokeWidth={1.5} strokeDasharray="14 12" opacity={0.5} />
-        </>
-      )}
-      {ticks.map((m) => (
-        <g key={m}>
-          <line x1={xOf(m)} y1={y} x2={xOf(m)} y2={y + 7} stroke={m === 0 ? FG : MUTED} strokeWidth={m === 0 ? 2 : 1.2} />
-          <text x={xOf(m)} y={y + 21} textAnchor="middle" fontSize={11.5} fill={m === 0 ? FG : MUTED} fontWeight={m === 0 ? 700 : 400} className="font-mono-tabular">
-            {m === 0 ? '0 m start' : fmtPos(m) + ' m'}
-          </text>
-        </g>
-      ))}
-      {setting === 'level' ? (
+      <rect x={left} y={y} width={right - left} height={setting === 'street' ? 14 : 10}
+        fill={setting === 'level' ? ACCENT : FG} opacity={setting === 'level' ? 0.14 : 0.08} />
+      <line x1={left} y1={y} x2={right} y2={y}
+        stroke={setting === 'level' ? ACCENT : BORDER} strokeWidth={setting === 'level' ? 3 : 2.5} />
+      {ticks.map((m) => {
+        const show = m % step === 0;
+        return (
+          <g key={m}>
+            <line x1={xOf(m)} y1={y} x2={xOf(m)} y2={y + 7} stroke={m === 0 ? FG : MUTED} strokeWidth={m === 0 ? 2 : 1.2} />
+            {show ? (
+              <Label x={xOf(m)} y={y + (compact ? 34 : 32)} size={compact ? 14.5 : 14}
+                color={m === 0 ? FG : MUTED} weight={m === 0 ? 700 : 400}>
+                {fmtPos(m) + ' m'}
+              </Label>
+            ) : null}
+          </g>
+        );
+      })}
+      {setting === 'level' && min <= 0 && max >= 0 ? (
         <g>
-          <line x1={xOf(0)} y1={y} x2={xOf(0)} y2={y - 58} stroke={FG} strokeWidth={2} />
-          <path d={'M' + xOf(0) + ' ' + (y - 58) + ' L' + (xOf(0) + 20) + ' ' + (y - 52) + ' L' + xOf(0) + ' ' + (y - 46) + ' Z'} fill={ORANGE} />
+          <line x1={xOf(0)} y1={y} x2={xOf(0)} y2={y - 66} stroke={MUTED} strokeWidth={2} />
+          <path d={'M' + xOf(0) + ' ' + (y - 66) + ' L' + (xOf(0) + 20) + ' ' + (y - 60) + ' L' + xOf(0) + ' ' + (y - 54) + ' Z'} fill={ORANGE} />
         </g>
       ) : null}
     </g>
   );
 }
 
-const SVG_W = 640;
-
 function Frame({ children, h = 250 }: { children: React.ReactNode; h?: number }) {
+  const { width } = useSceneSize();
   return (
-    <svg viewBox={'0 0 ' + SVG_W + ' ' + h} className="block h-auto w-full" role="img" aria-hidden="true" style={{ fontFamily: 'inherit' }}>
+    <svg viewBox={'0 0 ' + width + ' ' + h} className="block h-auto w-full" aria-hidden="true" style={{ fontFamily: 'inherit' }}>
       {children}
     </svg>
   );
@@ -168,105 +185,91 @@ interface S1Copy {
   velRight: string;
   velLeft: string;
   accel: string;
-  sprintTag?: string;
 }
 
 function Section1Scene({ copy }: { copy: S1Copy }) {
   const { beat, progress } = useAnimatedFrame();
-  const groundY = 170;
-  const xOf = (m: number) => 320 + m * 17;
+  const { compact, width, center } = useSceneSize();
+  const groundY = compact ? 184 : 174;
+  const xOf = (m: number) => center + m * ((width - 76) / 30);
   let x = 0;
   let face: 1 | -1 = 1;
   let moving = false;
   let stride = 0;
   let sprint = false;
-  let velArrow: { dir: 1 | -1; label: string } | null = null;
-  let accelArrow = false;
   let readout = 'Position: 0 m';
+  let detail = copy.actor === 'hero' ? 'Starting at the 0 m flag' : 'Starting at 0 m';
 
   if (beat === 0) {
-    // 0 -> +10 (story: walk right), then +10 -> -10 (walk the other way)
-    if (progress < 0.5) {
-      x = lerp(0, 10, easeInOut(phase(progress, 0.08, 0.46)));
-      face = 1;
+    // Hold at the start, move to +10, pause, then move to -10.
+    if (progress < 0.16) {
+      x = 0;
+    } else if (progress < 0.5) {
+      x = lerp(0, 10, easeInOut(phase(progress, 0.16, 0.4)));
+      detail = copy.actor === 'hero' ? 'Walking right to +10 m' : copy.actor === 'car' ? 'Forward to +10 m' : 'Walking forward to +10 m';
+      moving = progress < 0.4;
     } else {
-      x = lerp(10, -10, easeInOut(phase(progress, 0.54, 0.96)));
+      x = lerp(10, -10, easeInOut(phase(progress, 0.5, 0.88)));
       face = -1;
+      detail = copy.actor === 'hero' ? 'Walking left to −10 m' : copy.actor === 'car' ? 'Backward to −10 m' : 'Walking the other way to −10 m';
+      moving = progress < 0.88;
     }
-    moving = progress > 0.08 && progress < 0.96;
     stride = progress * 30;
     readout = 'Position: ' + fmtPos(x) + ' m';
   } else if (beat === 1) {
-    // Constant 5 m/s: 2 story seconds each way = 10 m. Beat lasts 4 s, 1:1 with story time.
+    // From −10 m: two seconds forward to 0 m, then two seconds back to −10 m.
     const t = progress * 4;
     if (t < 2) {
-      x = -5 + 5 * t;
+      x = motionAt(-10, 5, 0, t).x;
       face = 1;
-      velArrow = { dir: 1, label: copy.velRight };
+      detail = copy.actor === 'hero' ? 'Moving right, 5 m each second' : 'Moving forward, 5 m each second';
     } else {
-      x = 5 - 5 * (t - 2);
+      x = motionAt(0, -5, 0, t - 2).x;
       face = -1;
-      velArrow = { dir: -1, label: copy.velLeft };
+      detail = copy.actor === 'hero' ? 'Moving left, 5 m each second' : 'Moving backward, 5 m each second';
     }
-    moving = true;
+    moving = progress < 1;
     stride = t * 8;
     readout = 'Velocity: ' + (face === 1 ? '+5' : '−5') + ' m/s';
   } else {
-    // Stands still, then speed grows by 2 m/s every story second for 3 s: 0,2,4,6.
     const t = progress * 4; // first second: standing still
     const ts = Math.max(0, t - 1);
-    const v = 2 * ts;
-    x = Math.min(16, -12 + ts * ts); // from rest, a = 2: distance = t²
-    face = 1;
-    sprint = t >= 1;
-    moving = t >= 1;
+    const st = motionAt(-10, 0, 2, ts);
+    x = st.x;
+    sprint = ts > 0;
+    moving = ts > 0 && progress < 1;
     stride = ts * 9;
-    accelArrow = t >= 1;
-    readout = 'Speed: ' + Math.round(v) + ' m/s';
+    readout = 'Speed: ' + Math.round(st.v) + ' m/s';
+    detail = ts === 0 ? 'Standing still' : (copy.actor === 'hero' ? 'Holding sprint: ' : 'Acceleration: ') + '+2 m/s each second';
   }
 
   const px = xOf(x);
+  const scale = compact ? 1 : 1.1;
   return (
-    <Frame>
-      <Ground setting={copy.setting} xOf={xOf} min={-15} max={15} y={groundY} />
+    <Frame h={groundY + 48}>
+      <Label x={center} y={30} size={compact ? 21 : 20} color={ACCENT}>{readout}</Label>
+      <Label x={center} y={57} size={compact ? 15.5 : 15} color={beat === 2 && sprint ? ORANGE : FG} weight={500}>{detail}</Label>
       {copy.setting === 'street' ? (
         <g opacity={0.8}>
-          <rect x={40} y={62} width={54} height={groundY - 62} fill={FG} opacity={0.06} />
-          <rect x={548} y={44} width={54} height={groundY - 44} fill={FG} opacity={0.06} />
+          <rect x={12} y={groundY - 78} width={42} height={78} fill={FG} opacity={0.05} />
+          <rect x={width - 54} y={groundY - 96} width={42} height={96} fill={FG} opacity={0.05} />
         </g>
       ) : null}
-      {beat === 0 ? (
-        <g>
-          <Readout x={320} y={40} text={readout} color={ACCENT} />
-          {progress >= 0.46 && progress < 0.54 ? <Readout x={xOf(10)} y={groundY - 70} text={copy.posRight} /> : null}
-          {progress >= 0.96 ? <Readout x={xOf(-10)} y={groundY - 70} text={copy.posLeft} /> : null}
-        </g>
-      ) : (
-        <Readout x={320} y={40} text={readout} color={beat === 2 ? ORANGE : ACCENT} />
-      )}
-      {velArrow ? (
-        <Arrow x={px + velArrow.dir * 26} y={groundY - 62} dir={velArrow.dir} length={56} color={ACCENT} label={velArrow.label} />
+      <Ground setting={copy.setting} xOf={xOf} min={-15} max={15} y={groundY} step={compact ? 10 : 5} />
+      {beat === 1 ? (
+        <Arrow x={center + (face === 1 ? -55 : 55)} y={88} dir={face} length={110} color={ACCENT} />
       ) : null}
-      {accelArrow ? (
-        <g>
-          <Arrow x={px + 30} y={groundY - 66} dir={1} length={30 + 2 * Math.max(0, progress * 4 - 1) * 9} color={ORANGE} label="+2 m/s each second" />
-          {copy.sprintTag ? (
-            <g>
-              <rect x={px - 76} y={groundY - 80} width={52} height={20} rx={10} fill={ACCENT} opacity={0.16} />
-              <text x={px - 50} y={groundY - 66} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ACCENT}>
-                {copy.sprintTag}
-              </text>
-            </g>
-          ) : null}
-        </g>
+      {beat === 2 && sprint ? (
+        <Arrow x={center - 80} y={88} dir={1} length={70 + 30 * Math.max(0, progress * 4 - 1)} color={ORANGE} />
       ) : null}
-      <ActorShape kind={copy.actor} x={px} y={groundY} face={face} stride={moving ? stride : 0} sprint={sprint} />
+      <ActorShape kind={copy.actor} x={px} y={groundY - (copy.actor === 'car' ? 6 : 0)} face={face}
+        stride={moving ? stride : 0} sprint={sprint} scale={scale} />
     </Frame>
   );
 }
 
 const S1_BEATS = (c: S1Copy): AnimatedBeat[] => [
-  { caption: c.posRight + ' · ' + c.posLeft, durationMs: 5200 },
+  { caption: c.posRight + ' · ' + c.posLeft, durationMs: 6000 },
   { caption: c.velRight + ' · ' + c.velLeft, durationMs: 4400 },
   { caption: c.accel, durationMs: 4600 },
 ];
@@ -275,8 +278,8 @@ const S1: Record<'standard' | 'simpler' | 'game', S1Copy> = {
   standard: {
     actor: 'car',
     setting: 'street',
-    posRight: 'Forward is +10 meters',
-    posLeft: 'Backward is −10 meters',
+    posRight: 'Start at 0, then move forward to +10 meters',
+    posLeft: 'then backward to −10 meters',
     velRight: '+5 meters per second forward',
     velLeft: '−5 meters per second backward',
     accel: 'A car starts stopped and gains +2 meters per second every second: 0 → 2 → 4 → 6',
@@ -284,8 +287,8 @@ const S1: Record<'standard' | 'simpler' | 'game', S1Copy> = {
   simpler: {
     actor: 'walker',
     setting: 'sidewalk',
-    posRight: 'Walk 10 meters forward: +10 meters',
-    posLeft: 'Walk 10 meters the other way: −10 meters',
+    posRight: 'Start at 0, then walk 10 meters forward to +10 meters',
+    posLeft: 'then walk to −10 meters',
     velRight: 'Walk forward 5 meters every second: +5',
     velLeft: 'Walk backward 5 meters every second: −5 (minus means backward)',
     accel: 'Start standing still, then speed up: 0, then 2, then 4, then 6 meters per second',
@@ -293,16 +296,17 @@ const S1: Record<'standard' | 'simpler' | 'game', S1Copy> = {
   game: {
     actor: 'hero',
     setting: 'level',
-    posRight: 'Walking right takes the character to +10 meters',
-    posLeft: 'Walking left takes it to −10 meters',
+    posRight: 'Start at 0 meters, then walk right to +10 meters',
+    posLeft: 'then walk left to −10 meters',
     velRight: 'Moving right at 5 meters per second: +5',
     velLeft: 'Moving left at 5 meters per second: −5',
     accel: 'Holds sprint: speed grows by 2 meters per second every second, 0 → 2 → 4 → 6',
-    sprintTag: 'SPRINT',
   },
 };
 
-export function Section1Visual({ variant }: { variant: 'standard' | 'simpler' | 'game' }) {
+type Variant = 'standard' | 'simpler' | 'game';
+
+export function Section1Visual({ variant }: { variant: Variant }) {
   const copy = S1[variant];
   return (
     <Animated beats={S1_BEATS(copy)} label="Animation of position, velocity, and acceleration">
@@ -312,234 +316,114 @@ export function Section1Visual({ variant }: { variant: 'standard' | 'simpler' | 
 }
 
 /* ------------------------------------------------------------------ */
-/* Section 2 — the live Motion Lab: cruise, speed up, toss             */
+/* Section 3 — two traps: peak of a toss, speeding up backward         */
 /* ------------------------------------------------------------------ */
 
-interface S2Copy {
-  actor: Actor;
-  setting: Setting;
-  intro: string;
-  cruise: string;
-  speedup: string;
-  toss: string;
-}
-
-function TrackDots({ xOf, y, times, x }: { xOf: (m: number) => number; y: number; times: number[]; x: (t: number) => number }) {
+function Ball({ x, y }: { x: number; y: number }) {
   return (
     <g>
-      {times.map((t) => (
-        <g key={t}>
-          <circle cx={xOf(x(t))} cy={y} r={4} fill={ACCENT} opacity={0.8} />
-          <text x={xOf(x(t))} y={y + 34} textAnchor="middle" fontSize={10.5} fill={MUTED} className="font-mono-tabular">
-            {t.toFixed(0)} s
-          </text>
-        </g>
-      ))}
+      <circle cx={x} cy={y} r={13} fill="var(--status-pass)" />
+      <path d={'M' + (x - 10) + ' ' + (y - 5) + ' Q' + x + ' ' + (y - 11) + ' ' + (x + 10) + ' ' + (y - 5)} stroke="var(--bg)" strokeWidth={1.5} fill="none" />
     </g>
   );
 }
 
-function MiniGraph({ x, y, w, h, tMax, yMax, points, tNow, label }: { x: number; y: number; w: number; h: number; tMax: number; yMax: number; points: { t: number; v: number }[]; tNow: number; label: string }) {
-  const px = (t: number) => x + (t / tMax) * w;
-  const py = (v: number) => y + h - (v / yMax) * h;
-  const shown = points.filter((p) => p.t <= tNow + 1e-6);
-  const d = shown.map((p, i) => (i === 0 ? 'M' : 'L') + px(p.t).toFixed(1) + ' ' + py(p.v).toFixed(1)).join(' ');
+function Puck({ x, y }: { x: number; y: number }) {
   return (
     <g>
-      <line x1={x} y1={y + h} x2={x + w} y2={y + h} stroke={BORDER} strokeWidth={1.5} />
-      <line x1={x} y1={y} x2={x} y2={y + h} stroke={BORDER} strokeWidth={1.5} />
-      <text x={x} y={y - 6} fontSize={11.5} fill={MUTED}>{label}</text>
-      {d ? <path d={d} fill="none" stroke={ACCENT} strokeWidth={2.5} strokeLinecap="round" /> : null}
+      <circle cx={x} cy={y - 13} r={12} fill={ACCENT} />
+      <circle cx={x} cy={y - 13} r={4} fill="var(--bg)" />
     </g>
   );
 }
 
-function Section2Scene({ copy }: { copy: S2Copy }) {
+function Section3Scene({ variant }: { variant: Variant }) {
   const { beat, progress } = useAnimatedFrame();
-  const groundY = 150;
-  const xOf = (m: number) => 60 + (m + 4) * 14;
-  const scenario = beat; // 0 intro, 1 cruise, 2 speed up, 3 toss
-  const storyT = scenario === 3 ? progress * 3 : progress * 5;
-  const state = (t: number) => {
-    if (scenario === 1) return motionAt(0, 4, 0, t);
-    if (scenario === 2) return motionAt(0, 0, 1.5, t);
-    if (scenario === 3) return motionAt(0, 6, -2, t);
-    return motionAt(0, 4, 0, t);
-  };
-  const now = state(storyT);
-  const samples = Array.from({ length: 61 }, (_, i) => ({ t: (i / 60) * (scenario === 3 ? 3 : 5), v: state((i / 60) * (scenario === 3 ? 3 : 5)).x }));
-  const dotTimes = [];
-  for (let t = 0; t <= Math.floor(storyT + 1e-6); t++) dotTimes.push(t);
-  const face: 1 | -1 = now.v < -0.05 ? -1 : 1;
-  const paused = scenario === 3 && progress > 0.97;
+  const { compact, width, center } = useSceneSize();
+  const groundY = 290;
+
+  if (beat < 3) {
+    // Vertical toss: starts at 6 m/s upward, changes by −2 m/s each second.
+    const t = beat === 0 ? progress * 3 : beat === 1 ? 3 : 3 + progress * 3;
+    const h = Math.max(0, 6 * t - t * t);
+    const v = 6 - 2 * t;
+    const base = groundY - h * 15;
+    const isHero = variant === 'game';
+    const middle = base - (isHero ? 30 : 13);
+    const speedText = Math.abs(v) < 0.05
+      ? 'Speed: 0 m/s'
+      : 'Speed: ' + Math.abs(v).toFixed(1).replace(/\.0$/, '') + ' m/s ' + (v > 0 ? 'up' : 'down');
+
+    return (
+      <Frame h={314}>
+        <Label x={center} y={29} color={ACCENT} size={compact ? 18 : 18}>{speedText}</Label>
+        <Label x={center} y={55} color={ORANGE}>Gravity keeps pulling down</Label>
+        <line x1={24} y1={groundY - 135 - (isHero ? 52 : 26)} x2={width - 24} y2={groundY - 135 - (isHero ? 52 : 26)}
+          stroke={BORDER} strokeWidth={1.5} strokeDasharray="5 5" />
+        <Label x={width - 26} y={groundY - 135 - (isHero ? 52 : 26) + 19} anchor="end" color={MUTED} size={14} weight={400}>
+          Top
+        </Label>
+        <rect x={24} y={groundY} width={width - 48} height={10} fill={isHero ? ACCENT : FG} opacity={0.1} />
+        <line x1={24} y1={groundY} x2={width - 24} y2={groundY} stroke={isHero ? ACCENT : BORDER} strokeWidth={2.5} />
+        {isHero ? <Hero x={center} y={base} face={1} /> : <Ball x={center} y={base - 13} />}
+        <VerticalArrow x={center - 62} y={middle - 18} dir={1} length={40} color={ORANGE} />
+        {Math.abs(v) >= 0.05 ? (
+          <VerticalArrow x={center + 48} y={middle - (v > 0 ? -1 : 1) * Math.min(24, Math.abs(v) * 4)}
+            dir={v > 0 ? -1 : 1} length={Math.abs(v) * 8} color={ACCENT} />
+        ) : null}
+      </Frame>
+    );
+  }
+
+  // Trap 2: Toss & turn around continued from 3 to 5 seconds.
+  const t = 3 + progress * 2;
+  const st = motionAt(0, 6, -2, t);
+  const xOf = (m: number) => 38 + (m / 10) * (width - 76);
+  const racing = variant === 'game';
+  const y = 192;
+  const px = xOf(st.x);
+  const status = t === 3
+    ? 'Stopped for an instant'
+    : 'Moving backward, speeding up';
 
   return (
-    <Frame h={270}>
-      <Ground setting={copy.setting} xOf={xOf} min={-4} max={36} y={groundY} />
-      {scenario >= 1 ? <TrackDots xOf={xOf} y={groundY + 1} times={dotTimes} x={(t) => state(t).x} /> : null}
-      <ActorShape kind={copy.actor} x={xOf(now.x)} y={groundY} face={face} stride={storyT * 8} sprint={scenario === 2 && copy.actor === 'hero'} />
-      {Math.abs(now.v) > 0.05 ? (
-        <Arrow x={xOf(now.x) + face * 24} y={groundY - 58} dir={face} length={Math.min(70, Math.abs(now.v) * 9)} color={ACCENT} label={'speed ' + fmtSpeed(now.v) + ' m/s'} />
-      ) : (
-        <Readout x={xOf(now.x)} y={groundY - 64} text="speed 0" color={ACCENT} />
-      )}
-      {scenario === 3 ? (
-        <Arrow x={xOf(now.x) - 10} y={groundY - 92} dir={-1} length={46} color={ORANGE} label="acceleration pulls backward" />
+    <Frame h={240}>
+      <Label x={center} y={28} size={compact ? 18 : 18}>{'Time: ' + t.toFixed(1) + ' s'}</Label>
+      <Label x={center} y={53}>{status}</Label>
+      {Math.abs(st.v) >= 0.05 ? (
+        <Arrow x={compact ? 104 : 190} y={81} dir={-1} length={Math.max(12, Math.abs(st.v) * 12)} color={ACCENT} />
       ) : null}
-      {paused ? <Readout x={xOf(now.x)} y={groundY - 112} text="Paused at 3.0 s" /> : null}
-      <MiniGraph
-        x={400}
-        y={196}
-        w={210}
-        h={58}
-        tMax={scenario === 3 ? 3 : 5}
-        yMax={scenario === 2 ? 20 : 14}
-        points={samples}
-        tNow={storyT}
-        label={copy.actor === 'hero' ? 'Position over time (stats)' : 'Position over time'}
-      />
-      <Readout x={150} y={236} text={'Time: ' + storyT.toFixed(1) + ' s'} color={MUTED} />
+      <Label x={compact ? 122 : 214} y={86} anchor="start" color={ACCENT}>{'Velocity: ' + fmtSpeed(st.v) + ' m/s'}</Label>
+      <Arrow x={compact ? 104 : 190} y={111} dir={-1} length={48} color={ORANGE} />
+      <Label x={compact ? 122 : 214} y={116} anchor="start" color={ORANGE} size={compact ? 14.5 : 15}>Acceleration: −2 m/s each second</Label>
+      <Ground setting={racing ? 'street' : 'sidewalk'} xOf={xOf} min={0} max={10} y={y} step={5} />
+      {racing ? <ActorShape kind="car" x={px} y={y - 6} face={1} /> : <Puck x={px} y={y} />}
     </Frame>
   );
 }
 
-export function Section2Visual({ variant }: { variant: 'standard' | 'simpler' | 'game' }) {
-  const copy: Record<'standard' | 'simpler' | 'game', S2Copy> = {
-    standard: {
-      actor: 'car',
-      setting: 'street',
-      intro: 'The puck on the track and the graphs stay locked together',
-      cruise: 'Steady cruise (acceleration = 0): dots evenly spaced, position graph a straight line',
-      speedup: 'Speed up from rest: dots stretch farther apart, position graph curves upward',
-      toss: 'Toss & turn around, paused at 3.0 s: speed = 0, yet acceleration still pulls backward',
-    },
-    simpler: {
-      actor: 'walker',
-      setting: 'sidewalk',
-      intro: 'The puck and the graphs always move together',
-      cruise: 'Steady cruise: same speed, dots evenly spaced, straight position graph',
-      speedup: 'Speed up from rest: faster every second, dots spread apart, graph curves upward',
-      toss: 'Toss & turn around at 3.0 s: stops for a tiny moment, orange arrow still pushing backward',
-    },
-    game: {
-      actor: 'hero',
-      setting: 'level',
-      intro: 'The character on the practice level and its stats graphs move together',
-      cruise: 'Steady cruise: one steady speed, dots evenly spaced, straight line',
-      speedup: 'Speed up from rest holding sprint: dots spread farther apart, graph curves upward',
-      toss: 'Like the top of a jump at 3.0 s: speed = 0, yet acceleration still pulls back down',
-    },
-  };
-  const c = copy[variant];
-  return (
-    <Animated
-      beats={[
-        { caption: c.intro, durationMs: 3000 },
-        { caption: c.cruise, durationMs: 5000 },
-        { caption: c.speedup, durationMs: 5000 },
-        { caption: c.toss, durationMs: 4200 },
-      ]}
-      label="Animation of the three Motion Lab experiments"
-    >
-      <Section2Scene copy={c} />
-    </Animated>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Section 3 — two traps: peak of a toss, speeding up backward         */
-/* ------------------------------------------------------------------ */
-
 interface S3Copy {
-  actor: Actor;
   trap1Up: string;
   trap1Top: string;
   trap1Down: string;
   trap2: string;
 }
 
-function Ball({ x, y, kind }: { x: number; y: number; kind: 'ball' | 'hero' }) {
-  if (kind === 'hero') return <Hero x={x} y={y + 22} face={1} />;
-  return (
-    <g>
-      <circle cx={x} cy={y} r={13} fill="var(--status-pass)" opacity={0.9} />
-      <path d={'M' + (x - 12) + ' ' + y + ' Q' + x + ' ' + (y - 8) + ' ' + (x + 12) + ' ' + y} stroke="var(--bg)" strokeWidth={1.5} fill="none" />
-    </g>
-  );
-}
-
-function Section3Scene({ variant }: { variant: 'standard' | 'simpler' | 'game' }) {
-  const { beat, progress } = useAnimatedFrame();
-  const groundY = 215;
-
-  if (beat < 3) {
-    // Vertical toss: v0 = 6 m/s up, a = -2 m/s². Peak at 3 s, back down at 6 s.
-    const t = beat === 0 ? progress * 3 : beat === 1 ? 3 : 3 + progress * 3;
-    const h = Math.max(0, 6 * t - t * t);
-    const v = 6 - 2 * t;
-    const yOf = (m: number) => groundY - m * 17;
-    const kind = variant === 'game' ? 'hero' : 'ball';
-    const x = 250;
-    return (
-      <Frame h={250}>
-        <line x1={60} y1={groundY} x2={580} y2={groundY} stroke={BORDER} strokeWidth={2.5} />
-        {variant === 'game' ? <rect x={60} y={groundY} width={520} height={20} fill={ACCENT} opacity={0.1} /> : null}
-        <Ball x={x} y={yOf(h) - (kind === 'hero' ? 0 : 13)} kind={kind} />
-        {Math.abs(v) > 0.05 ? (
-          <g>
-            <Arrow x={x + 40} y={yOf(h) - 14} dir={1} length={0} color={ACCENT} />
-            <g transform={'rotate(' + (v > 0 ? -90 : 90) + ' ' + (x + 44) + ' ' + (yOf(h) - 12) + ')'}>
-              <Arrow x={x + 44} y={yOf(h) - 12} dir={1} length={Math.abs(v) * 9} color={ACCENT} label="" />
-            </g>
-            <text x={x + 62} y={yOf(h) - 8} fontSize={12.5} fontWeight={600} fill={ACCENT} className="font-mono-tabular">
-              {'speed ' + Math.abs(v).toFixed(1) + (v > 0 ? ' up' : ' down')}
-            </text>
-          </g>
-        ) : (
-          <text x={x + 62} y={yOf(h) - 8} fontSize={12.5} fontWeight={600} fill={ACCENT}>speed 0 at the top</text>
-        )}
-        <g transform={'rotate(90 ' + (x - 44) + ' ' + (yOf(h) - 12) + ')'}>
-          <Arrow x={x - 44} y={yOf(h) - 12} dir={1} length={40} color={ORANGE} />
-        </g>
-        <text x={x - 150} y={yOf(h) - 6} fontSize={12.5} fontWeight={600} fill={ORANGE}>gravity pulls down</text>
-      </Frame>
-    );
-  }
-
-  // Trap 2: Toss & turn around continued to 5.0 s. v = 6 - 2t, at 5 s v = -4.
-  const t = 3 + progress * 2;
-  const st = motionAt(0, 6, -2, t);
-  const xOf = (m: number) => 80 + (m + 1) * 40;
-  const racing = variant === 'game';
-  return (
-    <Frame h={250}>
-      <Ground setting={racing ? 'street' : 'sidewalk'} xOf={xOf} min={0} max={12} y={175} />
-      {racing ? <Car x={xOf(st.x)} y={175} face={-1} /> : <ActorShape kind={variant === 'simpler' ? 'walker' : 'car'} x={xOf(st.x)} y={175} face={-1} stride={t * 8} />}
-      <Arrow x={xOf(st.x) - 34} y={112} dir={-1} length={Math.abs(st.v) * 14} color={ACCENT} label={'velocity ' + fmtSpeed(st.v) + ' m/s'} />
-      <Arrow x={xOf(st.x) - 34} y={70} dir={-1} length={40} color={ORANGE} label="acceleration −2 m/s each second" />
-      <Readout x={320} y={232} text={'Time: ' + t.toFixed(1) + ' s · moving backward and speeding up'} />
-    </Frame>
-  );
-}
-
 export function Section3Visual({ variant }: { variant: 'standard' | 'simpler' | 'game' }) {
   const copy: Record<'standard' | 'simpler' | 'game', S3Copy> = {
     standard: {
-      actor: 'car',
       trap1Up: 'A tennis ball tossed straight up slows as it rises',
       trap1Top: 'At the peak, speed is zero for one instant — gravity still pulls down',
       trap1Down: 'Gravity keeps changing its velocity from upward, through zero, into downward',
       trap2: 'At 5.0 s the puck moves backward and acceleration pulls backward: speeding up in reverse',
     },
     simpler: {
-      actor: 'walker',
       trap1Up: 'A ball thrown straight up slows down on the way up',
       trap1Top: 'At the very top, speed is 0 for a tiny moment — gravity has not switched off',
       trap1Down: 'Gravity keeps pulling down, so the ball speeds up on the way down',
       trap2: 'At 5.0 s the puck moves backward and acceleration pushes backward: faster backward',
     },
     game: {
-      actor: 'hero',
       trap1Up: 'A platformer character jumps and slows on the way up',
       trap1Top: 'At the top of the jump, up-and-down speed is 0 — the game gravity is still on',
       trap1Down: 'Gravity keeps pulling down, so the character speeds up on the way down',
@@ -562,6 +446,7 @@ export function Section3Visual({ variant }: { variant: 'standard' | 'simpler' | 
   );
 }
 
+
 /* ------------------------------------------------------------------ */
 /* Section 4 — distance as a rectangle plus a triangle                 */
 /* ------------------------------------------------------------------ */
@@ -574,61 +459,90 @@ interface S4Copy {
   total: string;
 }
 
+
 function Section4Scene({ copy }: { copy: S4Copy }) {
-  const { beat, progress } = useAnimatedFrame();
-  // Lab demo: starting speed 4 m/s, gaining 2 m/s each second. Grow time 0 -> 4 s.
+  const { beat, progress, compact } = useAnimatedFrame();
+  const { width, center } = useSceneSize();
+  // Same motion as the lab: starting speed 4 m/s, gaining 2 m/s each second.
   const v0 = 4;
   const a = 2;
   const T = 4 * (beat === 0 ? easeInOut(progress) : 1);
   const rectArea = v0 * T;
   const triArea = 0.5 * a * T * T;
-  const gx = 250;
-  const gy = 40;
-  const gw = 350;
-  const gh = 170;
+  const total = rectArea + triArea;
+
+  const gx = compact ? 44 : 250;
+  const gy = compact ? 66 : 70;
+  const gw = compact ? 314 : 362;
+  const gh = compact ? 190 : 174;
   const tMax = 4;
   const vMax = 14;
   const px = (t: number) => gx + (t / tMax) * gw;
   const py = (v: number) => gy + gh - (v / vMax) * gh;
-  const showRect = beat >= 0;
   const showTri = beat >= 1;
   const showTotal = beat >= 2;
-  const rectOpacity = beat === 0 ? progress : 1;
-  const triOpacity = beat === 1 ? progress : beat > 1 ? 1 : 0;
-  const carX = 40 + ((v0 * T + 0.5 * a * T * T) / 32) * 170;
+  const triOpacity = beat === 1 ? Math.max(0.35, progress) : beat > 1 ? 1 : 0;
+
+  const actorStart = compact ? 36 : 38;
+  const actorEnd = compact ? width - 68 : 192;
+  const actorX = actorStart + (total / 32) * (actorEnd - actorStart);
+  const actorY = compact ? 424 : 222;
 
   return (
-    <Frame h={280}>
-      <line x1={30} y1={250} x2={225} y2={250} stroke={BORDER} strokeWidth={2} />
-      <ActorShape kind={copy.actor} x={carX} y={250} face={1} stride={T * 8} sprint={copy.actor === 'hero'} />
+    <Frame h={compact ? 444 : 372}>
+      <Label x={center} y={29} size={compact ? 17 : 18}>
+        {showTotal
+          ? 'Total distance: ' + Math.round(total) + ' m'
+          : 'Time: ' + T.toFixed(1) + ' s'}
+      </Label>
 
-      <line x1={gx} y1={gy + gh} x2={gx + gw} y2={gy + gh} stroke={BORDER} strokeWidth={1.5} />
-      <line x1={gx} y1={gy} x2={gx} y2={gy + gh} stroke={BORDER} strokeWidth={1.5} />
-      <text x={gx + gw} y={gy + gh + 18} textAnchor="end" fontSize={11.5} fill={MUTED}>time (seconds)</text>
-      <text x={gx - 6} y={gy - 8} textAnchor="start" fontSize={11.5} fill={MUTED}>speed</text>
+      <Label x={gx} y={gy - 13} anchor="start" color={MUTED} size={14.5} weight={400}>speed (m/s)</Label>
+      <line x1={gx} y1={gy + gh} x2={gx + gw} y2={gy + gh} stroke="var(--diagram-axis)" strokeWidth={1.5} />
+      <line x1={gx} y1={gy} x2={gx} y2={gy + gh} stroke="var(--diagram-axis)" strokeWidth={1.5} />
+      {[0, 4, 8, 12].map((v) => (
+        <Label key={v} x={gx - 8} y={py(v) + 5} anchor="end" color={MUTED} size={14} weight={400}>{v}</Label>
+      ))}
+      <Label x={gx} y={gy + gh + 23} anchor="start" color={MUTED} size={14} weight={400}>0 s</Label>
+      <Label x={gx + gw} y={gy + gh + 23} anchor="end" color={MUTED} size={14} weight={400}>4 s</Label>
 
-      {showRect && T > 0.02 ? (
-        <rect x={px(0)} y={py(v0)} width={px(T) - px(0)} height={py(0) - py(v0)} fill={ACCENT} opacity={0.22 * rectOpacity} stroke={ACCENT} strokeWidth={1.5} />
+      {T > 0.02 ? (
+        <rect x={px(0)} y={py(v0)} width={px(T) - px(0)} height={py(0) - py(v0)} fill={ACCENT} fillOpacity={0.18}
+          stroke={ACCENT} strokeWidth={1.5} />
       ) : null}
-      {showTri && T > 0.02 ? (
-        <path d={'M' + px(0) + ' ' + py(v0) + ' L' + px(T) + ' ' + py(v0) + ' L' + px(T) + ' ' + py(v0 + a * T) + ' Z'} fill={ORANGE} opacity={0.28 * triOpacity} stroke={ORANGE} strokeWidth={1.5} />
+      {showTri ? (
+        <path d={'M' + px(0) + ' ' + py(v0) + ' L' + px(4) + ' ' + py(v0) + ' L' + px(4) + ' ' + py(v0 + a * 4) + ' Z'}
+          fill={ORANGE} fillOpacity={0.22 * triOpacity} stroke={ORANGE} strokeWidth={1.5} />
       ) : null}
       {T > 0.02 ? <line x1={px(0)} y1={py(v0)} x2={px(T)} y2={py(v0 + a * T)} stroke={FG} strokeWidth={2.5} /> : null}
 
-      {beat >= 0 && T > 0.6 ? (
-        <text x={(px(0) + px(T)) / 2} y={py(v0 / 2) + 4} textAnchor="middle" fontSize={12.5} fontWeight={600} fill={ACCENT}>
-          {'rectangle ' + rectArea.toFixed(0) + ' m'}
-        </text>
-      ) : null}
-      {showTri && T > 1.2 ? (
-        <text x={px(T) - 8} y={py(v0 + (a * T) / 3) + 4} textAnchor="end" fontSize={12.5} fontWeight={600} fill={ORANGE}>
-          {'triangle ' + triArea.toFixed(0) + ' m'}
-        </text>
-      ) : null}
-      {showTotal ? (
-        <Readout x={425} y={26} text={'Total distance: ' + rectArea.toFixed(0) + ' m + ' + triArea.toFixed(0) + ' m = ' + (rectArea + triArea).toFixed(0) + ' m'} />
-      ) : null}
-      <Readout x={120} y={274} text={'Time: ' + T.toFixed(1) + ' s'} color={MUTED} />
+      {compact ? (
+        <>
+          <Label x={24} y={309} anchor="start" color={ACCENT}>{'Rectangle: ' + Math.round(rectArea) + ' m'}</Label>
+          {showTri ? <Label x={width - 24} y={309} anchor="end" color={ORANGE}>{'Triangle: ' + Math.round(triArea) + ' m'}</Label> : null}
+          {showTotal ? (
+            <Label x={center} y={336} color={FG} weight={500}>
+              {Math.round(rectArea) + ' m + ' + Math.round(triArea) + ' m = ' + Math.round(total) + ' m'}
+            </Label>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Label x={24} y={286} anchor="start" color={ACCENT}>{'Rectangle: starting speed × time = ' + Math.round(rectArea) + ' m'}</Label>
+          {showTri ? <Label x={24} y={312} anchor="start" color={ORANGE}>{'Triangle: extra distance from speeding up = ' + Math.round(triArea) + ' m'}</Label> : null}
+          {showTotal ? (
+            <Label x={24} y={338} color={FG} weight={500}>
+              {Math.round(rectArea) + ' m + ' + Math.round(triArea) + ' m = ' + Math.round(total) + ' m'}
+            </Label>
+          ) : null}
+        </>
+      )}
+
+      <rect x={compact ? 12 : 16} y={actorY} width={compact ? width - 24 : 216} height={10}
+        fill={FG} opacity={0.1} />
+      <line x1={compact ? 12 : 16} y1={actorY} x2={compact ? width - 12 : 232} y2={actorY}
+        stroke={copy.setting === 'level' ? ACCENT : BORDER} strokeWidth={2} />
+      <ActorShape kind={copy.actor} x={actorX} y={actorY - (copy.actor === 'car' ? 6 : 0)} face={1}
+        stride={T * 8} sprint={false} />
     </Frame>
   );
 }
