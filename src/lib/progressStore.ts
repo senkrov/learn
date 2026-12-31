@@ -6,6 +6,7 @@ import type {
   Lesson,
   ReviewCardRecord,
   StreakRecord,
+  ExplainStyle,
   ThemePreference,
   UserProgressStoreV2,
 } from '../types/curriculum';
@@ -170,11 +171,11 @@ function parseOptionalLearnerExtras(
   base: Pick<LearnerProfileProgress, 'id' | 'name' | 'createdAt' | 'completedLessons' | 'checkpointAnswers'>
 ): Pick<
   LearnerProfileProgress,
-  'calibration' | 'review' | 'xp' | 'completedSteps' | 'previewedLessons' | 'streak' | 'focusMode'
+  'calibration' | 'review' | 'xp' | 'completedSteps' | 'previewedLessons' | 'streak' | 'focusMode' | 'explainStyle'
 > {
   const out: Pick<
     LearnerProfileProgress,
-    'calibration' | 'review' | 'xp' | 'completedSteps' | 'previewedLessons' | 'streak' | 'focusMode'
+    'calibration' | 'review' | 'xp' | 'completedSteps' | 'previewedLessons' | 'streak' | 'focusMode' | 'explainStyle'
   > = {};
 
   if (isPlainRecord(rawProfile.calibration)) {
@@ -230,6 +231,10 @@ function parseOptionalLearnerExtras(
     out.focusMode = rawProfile.focusMode;
   } else {
     out.focusMode = true;
+  }
+
+  if (isExplainStyle(rawProfile.explainStyle)) {
+    out.explainStyle = rawProfile.explainStyle;
   }
 
   if (isFiniteNumber(rawProfile.xp) && rawProfile.xp >= 0) {
@@ -516,6 +521,23 @@ export function togglePreviewedLesson(
       ...learner,
       previewedLessons: nextPreviewed,
     };
+  });
+}
+
+export const EXPLAIN_STYLES: readonly ExplainStyle[] = ['standard', 'simpler', 'game', 'reallife'];
+
+export function isExplainStyle(value: unknown): value is ExplainStyle {
+  return typeof value === 'string' && (EXPLAIN_STYLES as readonly string[]).includes(value);
+}
+
+/** Saves the learner's preferred "Explain it" style. Does not touch XP or step state. */
+export function setExplainStylePreference(
+  current: UserProgressStoreV2,
+  style: ExplainStyle
+): UserProgressStoreV2 {
+  return updateActiveLearner(current, (learner) => {
+    if ((learner.explainStyle ?? 'standard') === style) return learner;
+    return { ...learner, explainStyle: style };
   });
 }
 

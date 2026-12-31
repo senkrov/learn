@@ -81,6 +81,9 @@ function sanitizeLearnerProgress(raw: unknown, fallbackId: string, fallbackName:
       : {}),
     ...(obj.streak && typeof obj.streak === 'object' ? { streak: obj.streak as LearnerProfileProgress['streak'] } : {}),
     ...(typeof obj.focusMode === 'boolean' ? { focusMode: obj.focusMode } : { focusMode: true }),
+    ...(['standard', 'simpler', 'game', 'reallife'].includes(obj.explainStyle as string)
+      ? { explainStyle: obj.explainStyle as LearnerProfileProgress['explainStyle'] }
+      : {}),
     ...(obj.calibration && typeof obj.calibration === 'object'
       ? { calibration: obj.calibration as LearnerProfileProgress['calibration'] }
       : {}),

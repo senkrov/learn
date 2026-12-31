@@ -13,6 +13,9 @@ import { WORKED_BRAKE } from './model';
 
 <Section title="1. Three everyday ideas behind all motion">
 
+<Explain>
+<Standard>
+
 Before physics gets into engines, gravity, or rockets, it starts with three simple questions you already use every time you cross a street or drive a car:
 
 - **Position — where is it?** Pick a starting mark (0 meters) on a straight road. Forward is positive (+10 meters); backward is negative (−10 meters).
@@ -25,9 +28,45 @@ Before physics gets into engines, gravity, or rockets, it starts with three simp
 
 </KeyIdea>
 
+</Standard>
+<Simpler>
+
+Everything that moves can be described with three simple ideas.
+
+- **Position — where is it?** Stand at a starting spot and call it 0. Walk 10 meters forward and your position is +10 meters. Walk 10 meters the other way and it is −10 meters.
+- **Velocity — how fast is it moving, and which way?** If you walk forward 5 meters every second, your velocity is +5 meters per second. If you walk backward 5 meters every second, it is −5 meters per second. The minus sign just means "backward."
+- **Acceleration — is it speeding up or slowing down?** Start standing still, then speed up by 2 meters per second every second. Your speed goes 0, then 2, then 4, then 6 meters per second.
+
+<KeyIdea title="The simple chain">
+
+**Position** is where you are. **Velocity** is how quickly where you are changes. **Acceleration** is how quickly your velocity changes.
+
+</KeyIdea>
+
+</Simpler>
+<GameWorld>
+
+Think of a character in a side-scrolling video game, walking along a long, flat level.
+
+- **Position — where is the character on the map?** The start of the level is 0 meters. Walking right takes the character to +10 meters; walking left takes it to −10 meters.
+- **Velocity — how fast is the character moving, and which way?** This is like the character's movement speed, plus a direction. Moving right at 5 meters per second is **+5 meters per second**. Moving left at 5 meters per second is **−5 meters per second**.
+- **Acceleration — how quickly does that speed change?** The character stands still, then holds the sprint button. If its speed grows by 2 meters per second every second, it climbs 0 → 2 → 4 → 6 meters per second.
+
+<KeyIdea title="The simple chain">
+
+**Position** is where the character is on the map. **Velocity** is how fast that spot changes, and which way. **Acceleration** is how fast the velocity changes.
+
+</KeyIdea>
+
+</GameWorld>
+</Explain>
+
 </Section>
 
 <Section title="2. Play with the live Motion Lab">
+
+<Explain>
+<Standard>
 
 Press **Play**, pick a scenario, or drag anywhere on the graphs below. The puck on the track and all three graphs stay locked together frame by frame so you can *see* how speed and acceleration shape motion.
 
@@ -44,9 +83,37 @@ Try these three quick experiments in the lab:
 2. Click **Speed up from rest**. Each second covers more ground than the one before, so the dots stretch farther apart and the position graph curves upward.
 3. Click **Toss & turn around** and pause right at **3.0 seconds**. The puck stops moving for an instant (speed = 0), yet the orange acceleration arrow is still pulling backward at full strength.
 
+</Standard>
+<Simpler>
+
+Press **Play**, pick a scenario, or drag on the graphs. The puck on the track and the graphs always move together, so you can watch how speed changes.
+
+Try these three quick experiments:
+
+1. Click **Steady cruise**. The puck keeps the same speed. The dots on the track are **evenly spaced**, and the position graph is a straight line.
+2. Click **Speed up from rest**. The puck gets faster every second, so each second it covers more ground. The dots spread farther apart, and the position graph curves upward.
+3. Click **Toss & turn around** and pause at **3.0 seconds**. The puck stops for a tiny moment, but the orange acceleration arrow is still pushing it backward.
+
+</Simpler>
+<GameWorld>
+
+Think of the puck as a game character on a straight practice level, with the graphs showing its stats over time. Press **Play**, pick a scenario, or drag on the graphs to move through the level.
+
+Try these three quick experiments:
+
+1. Click **Steady cruise**. The character walks at one steady speed, like holding a direction on the controller. The dots on the track are **evenly spaced**, and the position graph is a straight line.
+2. Click **Speed up from rest**. The character starts still and holds sprint. Each second it covers more ground than the second before, so the dots spread farther apart and the position graph curves upward.
+3. Click **Toss & turn around** and pause at **3.0 seconds**. This is like the top of a jump: for one instant the character is not moving up or down (speed = 0), yet the orange acceleration arrow is still pulling it back down at full strength.
+
+</GameWorld>
+</Explain>
+
 </Section>
 
 <Section title="3. Two mental traps that fool almost everyone">
+
+<Explain>
+<Standard>
 
 ### Trap 1: “If something stops for an instant, acceleration must be zero”
 
@@ -67,9 +134,59 @@ Do not look at the sign of acceleration by itself. Compare the direction of velo
 
 </KeyIdea>
 
+</Standard>
+<Simpler>
+
+### Trap 1: "It stopped, so it must not be accelerating"
+
+Throw a ball straight up. At the very top, it stops going up and has not started coming down yet. For one tiny moment, its speed is 0.
+
+Did gravity switch off up there? No. If it had, the ball would just float. Gravity keeps pulling down the whole time, so the ball slows down on the way up, stops for an instant, and then speeds up on the way down.
+
+### Trap 2: "A minus sign means slowing down"
+
+Click **Toss & turn around** and drag time to **5.0 seconds**. The puck is moving backward, and the acceleration is also pushing backward. They push the same way, so the puck goes **faster** backward!
+
+<KeyIdea title="How to tell speeding up from slowing down" tone="secondary">
+
+Look at which way the puck is moving, and which way the acceleration pushes:
+
+- **Same way:** speeding up.
+- **Opposite ways:** slowing down.
+
+</KeyIdea>
+
+</Simpler>
+<GameWorld>
+
+### Trap 1: "At the top of a jump, acceleration must be zero"
+
+In a platformer game, your character jumps. At the very top of the jump, the character stops rising and has not started falling yet — for one instant, its up-and-down speed is 0.
+
+Did the game's gravity switch off? No. If it had, the character would hang in the air forever. Gravity keeps pulling down, so the character slows on the way up, pauses for an instant at the top, and then speeds up on the way down.
+
+### Trap 2: "Negative acceleration always means slowing down"
+
+In a racing game, put the car in reverse and keep accelerating backward. Click **Toss & turn around** and drag time to **5.0 seconds**. The puck is moving backward (negative velocity), and acceleration is also pushing backward (negative acceleration). Both point the same way, so the puck is **speeding up** in reverse!
+
+<KeyIdea title="How to tell speeding up from slowing down" tone="secondary">
+
+Do not look at the minus sign by itself. Compare which way the character moves with which way the acceleration pushes:
+
+- **Same direction:** speeding up.
+- **Opposite directions:** slowing down.
+
+</KeyIdea>
+
+</GameWorld>
+</Explain>
+
 </Section>
 
 <Section title="4. Why doubling your speed quadruples stopping distance">
+
+<Explain>
+<Standard>
 
 Here is where first-principles physics immediately helps you make better real-world decisions.
 
@@ -78,6 +195,29 @@ How far does something travel when its speed is changing steadily? Look at the s
 - The **triangle** sitting on top is the extra distance from speeding up (**half of the added speed × time**).
 
 Drag the time slider to watch both shapes grow and add up to the total distance:
+
+</Standard>
+<Simpler>
+
+How far does something travel while its speed is changing steadily? The speed graph below shows it as two shapes:
+
+- The bottom **rectangle** is how far you would go if you kept your starting speed the whole time.
+- The **triangle** on top is the extra distance you cover because you are speeding up.
+
+Add the two shapes together to get the total distance. Drag the time slider to watch both shapes grow:
+
+</Simpler>
+<GameWorld>
+
+In a racing game, your car speeds up steadily out of a corner. How far does it travel? The speed graph below splits that distance into two shapes:
+
+- The bottom **rectangle** is how far the car would go if it just kept its starting speed, like cruise control.
+- The **triangle** on top is the extra distance from speeding up.
+
+Add them together to get the total distance. Drag the time slider to watch both shapes grow:
+
+</GameWorld>
+</Explain>
 
 <InteractiveLab
   title="Building Distance From Two Simple Shapes"

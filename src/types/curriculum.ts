@@ -117,7 +117,11 @@ export interface LearnerProfileProgress {
   streak?: StreakRecord;
   /** ADHD-friendly one-section-at-a-time focus mode (defaults to true for new learners). */
   focusMode?: boolean;
+  /** Preferred "Explain it" style for lesson explanations (defaults to standard). */
+  explainStyle?: ExplainStyle;
 }
+
+export type ExplainStyle = 'standard' | 'simpler' | 'game' | 'reallife';
 
 export interface UserProgressStoreV2 {
   version: 2;

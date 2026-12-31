@@ -126,7 +126,23 @@ fs.writeFileSync(
 
 <Section title="1. The core idea in plain language">
 
+<Explain>
+<Standard>
+
 Explain the concept from first principles using everyday examples. Never drop unexplained symbols or equations.
+
+</Standard>
+<Simpler>
+
+Same idea in shorter, plainer words — for a curious 10-year-old, never babyish.
+
+</Simpler>
+<GameWorld>
+
+Same idea explained through a video game example (a character on a map, speed stats, sprinting or jumping).
+
+</GameWorld>
+</Explain>
 
 <KeyIdea title="Key takeaway">
 

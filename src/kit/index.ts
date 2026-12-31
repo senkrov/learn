@@ -16,6 +16,7 @@ export {
   NumericCheck,
 } from './course';
 export { N, Scrub, Toggle, V } from './prose';
+export { Explain, Standard, Simpler, GameWorld, RealLife, EXPLAIN_STYLE_LABELS } from './explain';
 export { Predict, RecallCard, makeRecallItem, isRecallCorrect } from './pedagogy';
 export { Figure, useElementSize, type ReadoutItem } from './figures/Figure';
 export { Plot, Curve, Area, Dot, RuleX, RuleY, Band, Label, Ghost, Handle, niceTicks } from './figures/Plot';

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Eye, SlidersHorizontal, Sparkles } from '
 import type { CourseMeta, DomainMeta, Lesson } from '../types/curriculum';
 import { KeyIdea, LessonObjectives, Section, WorkedExample } from './course';
 import { FocusModeProvider } from './focusMode';
+import { Explain, GameWorld, Simpler, Standard } from './explain';
 
 interface PlaceholderLessonPageProps {
   lesson: Lesson;
@@ -69,12 +70,26 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
       />
 
       <Section title="1. Core idea in everyday terms">
-        <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-        </p>
-        <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
-          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-        </p>
+        <Explain>
+          <Standard>
+            <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+            </p>
+            <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+              Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+            </p>
+          </Standard>
+          <Simpler>
+            <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Shorter, plainer placeholder explanation.
+            </p>
+          </Simpler>
+          <GameWorld>
+            <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+              Lorem ipsum dolor sit amet — placeholder explanation told through a video game example.
+            </p>
+          </GameWorld>
+        </Explain>
 
         <KeyIdea title="Key takeaway (draft)">
           <p>{lesson.pocketRule}</p>

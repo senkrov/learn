@@ -255,6 +255,7 @@ export function mergeLearnerProgress(
     xp: mergedXp,
     ...(streak ? { streak } : {}),
     focusMode: local.focusMode ?? remote.focusMode ?? true,
+    ...((local.explainStyle ?? remote.explainStyle) ? { explainStyle: local.explainStyle ?? remote.explainStyle } : {}),
     lastVisitedLessonId: local.lastVisitedLessonId ?? remote.lastVisitedLessonId,
     ...(Object.keys(calibration).length > 0 ? { calibration } : {}),
     ...(Object.keys(review).length > 0 ? { review } : {}),

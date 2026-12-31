@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { themeTransition } from '../engine/themeTransition';
 import type {
+  ExplainStyle,
   LearnerProfileProgress,
   Lesson,
   ThemePreference,
@@ -23,6 +24,7 @@ import {
   renameLearnerProfile,
   replaceActiveLearnerProfile,
   resetActiveLearnerProgress,
+  setExplainStylePreference,
   setFocusModePreference,
   setThemePreference,
   switchActiveLearner,
@@ -49,6 +51,7 @@ interface ProgressContextValue {
   completeStep: (lesson: Lesson, stepId: string) => void;
   togglePreviewedLesson: (lessonId: string) => void;
   setFocusMode: (enabled: boolean) => void;
+  setExplainStyle: (style: ExplainStyle) => void;
   submitCheckpoint: (lesson: Lesson, checkpointId: string, isCorrect: boolean) => void;
   recordEstimate: (lesson: Lesson, checkpointId: string, estimate: number, actual: number, recallKeys: string[]) => void;
   answerReview: (cardKey: string, correct: boolean) => void;
@@ -142,6 +145,10 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setProgress((current) => setFocusModePreference(current, enabled));
   }, []);
 
+  const setExplainStyle = useCallback((style: ExplainStyle) => {
+    setProgress((current) => setExplainStylePreference(current, style));
+  }, []);
+
   const submitCheckpoint = useCallback(
     (lesson: Lesson, checkpointId: string, isCorrect: boolean) => {
       setProgress((current) => {
@@ -227,6 +234,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completeStep,
       togglePreviewedLesson,
       setFocusMode,
+      setExplainStyle,
       submitCheckpoint,
       recordEstimate,
       answerReview,
@@ -253,6 +261,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completeStep,
       togglePreviewedLesson,
       setFocusMode,
+      setExplainStyle,
       submitCheckpoint,
       recordEstimate,
       answerReview,

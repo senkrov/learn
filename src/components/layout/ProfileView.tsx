@@ -17,6 +17,7 @@ import { COURSES, getAllAvailableLessons, getDomainById } from '../../data/curri
 import { useAuth } from '../../lib/authContext';
 import { useProgress } from '../../lib/progressContext';
 import { getLessonMastery } from '../../lib/progressStore';
+import { EXPLAIN_STYLE_LABELS, EXPLAIN_STYLE_ORDER } from '../../kit/explain';
 import { getDisplayStreak, getLevelInfo, getMasteryBadges } from '../../lib/xp';
 import type { CourseId } from '../../types/curriculum';
 
@@ -37,6 +38,7 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
     activeLearner,
     learnersList,
     setFocusMode,
+    setExplainStyle,
     addLearner,
     switchLearner,
     renameLearner,
@@ -66,6 +68,7 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
   const earnedBadges = badges.filter((b) => b.earned);
   const lockedBadges = badges.filter((b) => !b.earned);
   const focusModeEnabled = activeLearner.focusMode ?? true;
+  const explainStyle = activeLearner.explainStyle ?? 'standard';
 
   const allLessons = getAllAvailableLessons();
   const lastVisited = activeLearner.lastVisitedLessonId
@@ -394,6 +397,45 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
               }`}
             />
           </button>
+        </div>
+      </section>
+
+      {/* Explanation style preference */}
+      <section className="border-t border-[var(--border)] py-10 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 sm:gap-8">
+        <div>
+          <h2 className="font-serif-editorial text-[1.35rem] font-medium text-[var(--fg)]">Explanations</h2>
+          <p className="text-[13.5px] text-[var(--muted)] mt-1 m-0">Your favorite way to have things explained</p>
+        </div>
+        <div>
+          <div
+            role="radiogroup"
+            aria-label="Preferred explanation style"
+            className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] p-0.5"
+          >
+            {EXPLAIN_STYLE_ORDER.map((style) => {
+              const active = style === explainStyle;
+              return (
+                <button
+                  key={style}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setExplainStyle(style)}
+                  className={
+                    'learn-focus min-h-[34px] px-3.5 rounded-full text-[13.5px] cursor-pointer transition-colors ' +
+                    (active
+                      ? 'bg-[var(--accent-active-soft)] text-[var(--accent-active)] font-medium'
+                      : 'text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)]')
+                  }
+                >
+                  {EXPLAIN_STYLE_LABELS[style]}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[14px] leading-[1.6] text-[var(--muted)] mt-3 m-0 max-w-[52ch]">
+            Lessons start with this style wherever another version is written. You can still switch any single explanation inside a lesson.
+          </p>
         </div>
       </section>
 

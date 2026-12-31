@@ -44,3 +44,41 @@ Every lesson follows the same clear, predictable rhythm:
 - **Interactive controls MUST look interactive:** unified `.learn-btn-primary` / `.learn-btn-secondary` buttons, bordered tactile sliders (`<ControlSlider>`), explicit icons, hover highlights, pointer/grab cursors, and visible focus rings (`learn-focus`).
 - **Non-interactive content MUST NOT look clickable:** prose, objectives, `<KeyIdea>`, `<WorkedExample>`, and static readouts stay calm and editorial.
 - **No raw LaTeX `$...$`:** MDX does not run KaTeX; use plain words and clean Unicode typography.
+
+---
+
+## 5. Explain It Another Way (`<Explain>`)
+
+Every **explanatory** section should offer the same idea in more than one way, using pre-written variants in the lesson source (never generated at runtime):
+
+```mdx
+<Explain>
+<Standard>
+
+The original explanation.
+
+</Standard>
+<Simpler>
+
+The same idea in shorter, plainer words — for a curious 10-year-old, never babyish.
+
+</Simpler>
+<GameWorld>
+
+The same idea told through a video game example: a character's position on a map, movement speed, sprinting, jumping.
+
+</GameWorld>
+<RealLife>
+
+Optional: the same idea through a different everyday situation, only when it adds something.
+
+</RealLife>
+</Explain>
+```
+
+- Write **Standard**, **Simpler**, and **Game world** for each explanatory section. Add **Real life** only when it fits well.
+- Options without a written variant are hidden automatically; with only one variant, no switcher appears.
+- Keep interactive labs, check questions, and `<WorkedExample>` **outside** `<Explain>` so switching never resets them.
+- Every variant follows the plain-language rule: no unexplained symbols or notation.
+- The learner's chosen style is saved in their profile and used by default across lessons; each section can still be switched on its own. Switching never affects XP or step progress.
+

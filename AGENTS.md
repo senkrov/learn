@@ -17,6 +17,7 @@ Read **[COURSE_DESIGN.md](./COURSE_DESIGN.md)** before creating or modifying any
 - **Template structure:** `<LessonObjectives>`, `<Section>`, `<KeyIdea>`, `<InteractiveLab>`, `<WorkedExample>`, and >= 2 mastery checks (`<CheckQuestion>` / `<NumericCheck>`).
 - **Focus Mode (`src/kit/focusMode.tsx`):** On by default for new learners (`focusMode: true`), toggleable inside every lesson and on `#/profile`. Shows one section/checkpoint at a time with a step indicator and one primary `Next` button; extra detail (e.g. `<WorkedExample>` walkthroughs or `<CollapsibleDetail>`) stays collapsed behind `Show more`.
 - **Unmistakable interactivity:** Use consistent `.learn-btn-primary` / `.learn-btn-secondary` buttons, `<ControlSlider>`, bordered controls, icons, hover/focus states, and inline hints. Keep static text and readouts clearly non-clickable.
+- **Explain it another way:** Wrap each explanatory section in `<Explain>` with pre-written `<Standard>`, `<Simpler>`, and `<GameWorld>` variants (plus optional `<RealLife>`). Keep labs, checks, and worked examples outside it. See COURSE_DESIGN.md section 5.
 - **No repeated copy:** Never repeat the same sentence or phrase in two places on a page.
 
 ## Architecture
