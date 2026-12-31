@@ -3,6 +3,7 @@ import { useProgress } from '../lib/progressContext';
 import { ArrowLeft, ArrowRight, Check, Eye, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { CourseMeta, DomainMeta, Lesson } from '../types/curriculum';
 import { KeyIdea, LessonObjectives, Section, WorkedExample } from './course';
+import { FocusModeProvider } from './focusMode';
 
 interface PlaceholderLessonPageProps {
   lesson: Lesson;
@@ -61,6 +62,7 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
         </div>
       </div>
 
+      <FocusModeProvider lesson={lesson}>
       <LessonObjectives
         items={lesson.learningObjectives}
         prerequisites="Plain everyday curiosity — no prior formulas required."
@@ -138,6 +140,8 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
           ))}
         </div>
       </Section>
+
+      </FocusModeProvider>
 
       <div className="mt-10 pt-6 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
         <div>

@@ -17,6 +17,7 @@ import {
   WorkedExample,
 } from './course';
 import { LessonStoreContext, createLessonStore, useEstimate } from './store';
+import { FocusModeProvider } from './focusMode';
 
 /* ------------------------------------------------------------------------ */
 /* Five fixed slots: Situation → Guess → See it → Rule of thumb → Try it      */
@@ -272,7 +273,9 @@ export function LessonPage({
               {lesson.title}
             </h1>
 
-            <Content components={allComponents} />
+            <FocusModeProvider lesson={lesson}>
+              <Content components={allComponents} />
+            </FocusModeProvider>
 
             <footer className="mt-16 pt-6 border-t border-[var(--border)] space-y-2">
               {[nextLesson ? { label: 'Up next', l: nextLesson } : null]

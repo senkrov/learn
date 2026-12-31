@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
-import { Check, CheckCircle2, HelpCircle, RotateCcw, SlidersHorizontal, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, HelpCircle, RotateCcw, SlidersHorizontal, XCircle } from 'lucide-react';
+import { useFocusStep } from './focusMode';
 import { useProgress } from '../lib/progressContext';
 import { clamp } from '../engine/spring';
 import { fmt, isBoolParam, toneVar, type Tone } from './model';
@@ -17,7 +18,10 @@ export interface LessonObjectivesProps {
 }
 
 /** Clearly non-interactive learning-objectives summary at the start of a course lesson. */
-export const LessonObjectives: React.FC<LessonObjectivesProps> = ({ items, prerequisites }) => (
+export const LessonObjectives: React.FC<LessonObjectivesProps> = ({ items, prerequisites }) => {
+  const { isHidden } = useFocusStep({ id: 'overview', title: 'What you will learn', awardsXp: false });
+  if (isHidden) return null;
+  return (
   <aside
     aria-label="Learning objectives"
     className="mt-7 mb-10 py-4 pl-5 pr-4 border-l-2 border-[var(--accent-active)] bg-[var(--surface-subtle)]/55 rounded-r-lg"
@@ -42,7 +46,8 @@ export const LessonObjectives: React.FC<LessonObjectivesProps> = ({ items, prere
       </p>
     ) : null}
   </aside>
-);
+  );
+};
 
 export interface SectionProps {
   title: string;
@@ -66,17 +71,20 @@ export const Section: React.FC<SectionProps> = ({ title, id, hideCheckpoint, chi
   const rt = useRuntimeOptional();
   const { activeLearner, completeStep } = useProgress();
   const stepId = id ?? slugifyStep(title);
+  const { isHidden, inFocusMode } = useFocusStep({ id: stepId, title, awardsXp: true });
   const stepKey = rt ? `${rt.lesson.id}:${stepId}` : '';
   const isLiveLesson = Boolean(rt && rt.lesson.status === 'live');
   const done = Boolean(stepKey && activeLearner.completedSteps?.[stepKey]);
 
+  if (isHidden) return null;
+
   return (
-    <section id={id} className="mt-14 first:mt-8">
+    <section id={id} className={inFocusMode ? 'mt-4' : 'mt-14 first:mt-8'}>
       <h2 className="font-serif-editorial text-[1.48rem] sm:text-[1.6rem] font-medium tracking-[-0.016em] leading-[1.2] text-[var(--fg)] mb-4">
         {title}
       </h2>
       {children}
-      {isLiveLesson && rt && !hideCheckpoint ? (
+      {isLiveLesson && rt && !hideCheckpoint && !inFocusMode ? (
         <div className="mt-6 pt-4 border-t border-[var(--border)]/70 flex items-center justify-between gap-3">
           {done ? (
             <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--status-pass)]">
@@ -130,19 +138,66 @@ export interface WorkedExampleProps {
   children: React.ReactNode;
 }
 
-/** Structured, non-interactive step-by-step worked example. */
-export const WorkedExample: React.FC<WorkedExampleProps> = ({ title, problem, children }) => (
-  <div className="my-7 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/40 p-5 sm:p-6">
-    <div className="font-mono-tabular text-[11.5px] font-semibold tracking-[0.04em] text-[var(--muted)] mb-1">
-      Worked example
+/** Collapsible extra-detail block ("Show more") to keep pages calm. */
+export const CollapsibleDetail: React.FC<{ label?: string; defaultOpen?: boolean; children: React.ReactNode }> = ({
+  label = 'Show more',
+  defaultOpen = false,
+  children,
+}) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="my-4">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="learn-focus inline-flex items-center gap-1.5 min-h-[36px] text-[13.5px] font-medium text-[var(--accent-active)] hover:underline underline-offset-4 cursor-pointer"
+      >
+        <ChevronDown
+          className={`w-4 h-4 motion-safe:transition-transform ${open ? 'rotate-180' : ''}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+        {open ? 'Show less' : label}
+      </button>
+      {open ? <div className="mt-3 space-y-3 [&_p]:text-[15px] [&_p]:leading-[1.65] [&_p:last-child]:mb-0">{children}</div> : null}
     </div>
-    <h3 className="font-serif-editorial text-[1.2rem] font-medium text-[var(--fg)] mb-2">{title}</h3>
-    <p className="text-[15.5px] leading-[1.65] text-[var(--fg)]/92 pb-4 mb-4 border-b border-[var(--border)]">
-      {problem}
-    </p>
-    <div className="space-y-3 [&_p]:text-[15px] [&_p]:leading-[1.65] [&_p:last-child]:mb-0">{children}</div>
-  </div>
-);
+  );
+};
+
+/** Structured, non-interactive step-by-step worked example (extra detail collapses behind Show more). */
+export const WorkedExample: React.FC<WorkedExampleProps> = ({ title, problem, children }) => {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="my-7 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/40 p-5 sm:p-6">
+      <div className="font-mono-tabular text-[11.5px] font-semibold tracking-[0.04em] text-[var(--muted)] mb-1">
+        Worked example
+      </div>
+      <h3 className="font-serif-editorial text-[1.2rem] font-medium text-[var(--fg)] mb-2">{title}</h3>
+      <p className="text-[15.5px] leading-[1.65] text-[var(--fg)]/92 mb-3">
+        {problem}
+      </p>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((v) => !v)}
+        className="learn-focus inline-flex items-center gap-1.5 min-h-[36px] text-[13.5px] font-medium text-[var(--accent-active)] hover:underline underline-offset-4 cursor-pointer"
+      >
+        <ChevronDown
+          className={`w-4 h-4 motion-safe:transition-transform ${expanded ? 'rotate-180' : ''}`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+        {expanded ? 'Hide step-by-step walkthrough' : 'Show more — step-by-step walkthrough'}
+      </button>
+      {expanded ? (
+        <div className="mt-4 pt-4 border-t border-[var(--border)] space-y-3 [&_p]:text-[15px] [&_p]:leading-[1.65] [&_p:last-child]:mb-0">
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 /* -------------------------------------------------------------------------- */
 /* Interactive workbench frame & accessible tactile controls                  */
