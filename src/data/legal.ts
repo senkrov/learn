@@ -57,7 +57,7 @@ export const LEGAL_DOCUMENTS: Record<LegalKind, LegalDocument> = {
       {
         heading: 'Email',
         paragraphs: [
-          'If account emails are enabled, we send email through Cloudflare only to verify your email address or to help you reset your password. These messages contain links that expire. We do not send marketing email.',
+          'If account emails are enabled, we send email through Cloudflare only to verify your email address, to help you reset your password, and to let you know when your password changes. These messages contain links that expire. We do not send marketing email.',
         ],
       },
       {
@@ -84,7 +84,7 @@ export const LEGAL_DOCUMENTS: Record<LegalKind, LegalDocument> = {
       {
         heading: 'Children',
         paragraphs: [
-          'Learn is intended for adults and bright young learners. Children under 13 should use the site only with a parent or guardian. We do not knowingly collect personal information from children under 13 without consent from a parent or guardian. If you believe a child has given us personal information without that consent, please contact us and we will delete it.',
+          'Learn is intended for adults and bright young learners. Children under 13 should use the site only with a parent or guardian. We do not knowingly collect personal information from children under 13 without consent from a parent or guardian. If you believe a child has given us personal information without that consent, please email support@senkrov.com and we will delete it.',
         ],
       },
       {

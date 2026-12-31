@@ -65,11 +65,20 @@ npm run build        # Production static bundle -> dist/
 
 Production deploys automatically from `master` via `.github/workflows/deploy.yml`, which runs typecheck, tests, build, remote D1 migrations (`wrangler d1 migrations apply learn-db --remote`), and `wrangler deploy`.
 
-### Enabling Transactional Email (Cloudflare Email Service)
-Verification and password-reset links degrade gracefully (stay hidden) until email sending is configured:
-1. Onboard your domain: `npx wrangler email sending enable learn.senkrov.com` (or in Cloudflare Dashboard: **Compute & AI → Email Service → Email Sending → Onboard Domain**).
-2. Add the `send_email` binding in `wrangler.jsonc`: `"send_email": [{ "name": "EMAIL" }]` and set `EMAIL_FROM` (e.g. `noreply@learn.senkrov.com`) in `vars` or via `npx wrangler secret put EMAIL_FROM`.
-3. Redeploy.
+### Transactional Email (Cloudflare Email Service)
+Account emails (email verification, password reset, and a "your password was changed" notice) are sent through Cloudflare Email Service from "Learn <support@senkrov.com>", with Reply-To support@senkrov.com. The apex domain senkrov.com is onboarded for **sending only**. Its sending records live on cf-bounce.senkrov.com and cf-bounce._domainkey.senkrov.com. Do **not** enable Cloudflare Email Routing on the apex: that would replace the Google MX records that deliver nev@senkrov.com.
+
+Configuration lives in wrangler.jsonc:
+
+    "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["support@senkrov.com"] }],
+    "vars": { "EMAIL_FROM": "Learn <support@senkrov.com>", "EMAIL_REPLY_TO": "support@senkrov.com" }
+
+Without the binding, links are printed to the console in local dev, and on production the email features stay hidden.
+
+#### Reading the email log
+Every send attempt is recorded in the D1 table email_log (migration 0003_email_log.sql): time, kind (email_verify, password_reset, password_changed), recipient, subject, status (sent/failed), mode, provider message id, and error. There is no public endpoint for it. Read it with Wrangler:
+
+    npx wrangler d1 execute learn-db --remote --command "SELECT created_at, kind, to_email, subject, status, mode, error FROM email_log ORDER BY created_at DESC LIMIT 50"
 
 ### Enabling Google Sign-In
 The "Continue with Google" button stays hidden until credentials are configured:

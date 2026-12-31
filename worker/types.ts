@@ -36,8 +36,10 @@ export interface WorkerEnv {
   ASSETS?: FetcherLike;
   /** Cloudflare Email Service send_email binding (zero-new-account transactional email). */
   EMAIL?: SendEmailBindingLike;
-  /** Verified sender address on an onboarded Cloudflare Email Sending domain, e.g. noreply@learn.senkrov.com */
+  /** Verified sender on an onboarded Cloudflare Email Sending domain, e.g. "Learn <support@senkrov.com>" or a bare address. */
   EMAIL_FROM?: string;
+  /** Reply-To address for account emails. Defaults to support@senkrov.com. */
+  EMAIL_REPLY_TO?: string;
   /** Set to "1" in local dev to log verification/reset links to console; "0" to force disabled. */
   EMAIL_DEV_CONSOLE?: string;
   /** Optional Google OAuth credentials (configured via wrangler secret put). */

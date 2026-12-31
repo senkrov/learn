@@ -8,6 +8,7 @@ import {
   verifyPassword,
 } from './crypto';
 import {
+  buildPasswordChangedEmail,
   buildPasswordResetEmail,
   buildVerificationEmail,
   createEmailSender,
@@ -290,6 +291,20 @@ function redirectToProfile(origin: string, query: string, cookies: string[] = []
   return new Response(null, { status: 302, headers });
 }
 
+/** Best-effort security notice after a password change or reset. Never blocks the response. */
+async function sendPasswordChangedNotice(
+  emailSender: EmailSender,
+  to: string,
+  displayName: string
+): Promise<void> {
+  if (!emailSender.configured) return;
+  try {
+    await emailSender.send({ to, ...buildPasswordChangedEmail(displayName) });
+  } catch (err) {
+    console.error('[learn-email] Failed to send password-changed notice:', err);
+  }
+}
+
 export async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
@@ -526,7 +541,12 @@ export async function handleApiRequest(request: Request, env: WorkerEnv): Promis
     const verifyToken = await issueAuthToken(env, auth.user.id, 'email_verify', EMAIL_VERIFY_TTL_MS);
     const verifyUrl = `${origin}/#/verify-email?token=${encodeURIComponent(verifyToken)}`;
     const msg = buildVerificationEmail(auth.user.displayName, verifyUrl);
-    await emailSender.send({ to: auth.user.email, ...msg });
+    try {
+      await emailSender.send({ to: auth.user.email, ...msg });
+    } catch (err) {
+      console.error('[learn-email] Failed to send verification email:', err);
+      return json({ error: 'Could not send the verification email right now. Please try again later.' }, 502);
+    }
 
     return json({ ok: true });
   }
@@ -627,6 +647,8 @@ export async function handleApiRequest(request: Request, env: WorkerEnv): Promis
     await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userRow.id).run();
     await clearRateLimit(env.DB, `signin:email:${userRow.email}`);
 
+    await sendPasswordChangedNotice(emailSender, userRow.email, userRow.display_name);
+
     const freshToken = await createSession(env, userRow.id);
     const progress = await readUserProgress(env, userRow.id);
     const user: AuthUser = {
@@ -685,6 +707,8 @@ export async function handleApiRequest(request: Request, env: WorkerEnv): Promis
       .bind(auth.user.id, auth.tokenHash)
       .run();
 
+    await sendPasswordChangedNotice(emailSender, auth.user.email, auth.user.displayName);
+
     return json({ ok: true });
   }
 
@@ -714,6 +738,7 @@ export async function handleApiRequest(request: Request, env: WorkerEnv): Promis
     await env.DB.prepare('DELETE FROM auth_tokens WHERE user_id = ?').bind(auth.user.id).run();
     await env.DB.prepare('DELETE FROM auth_identities WHERE user_id = ?').bind(auth.user.id).run();
     await env.DB.prepare('DELETE FROM user_progress WHERE user_id = ?').bind(auth.user.id).run();
+    await env.DB.prepare('DELETE FROM email_log WHERE to_email = ?').bind(auth.user.email).run();
     await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(auth.user.id).run();
 
     return json({ ok: true }, 200, {

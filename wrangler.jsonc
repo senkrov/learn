@@ -24,10 +24,13 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Optional: enable Cloudflare Email Service after onboarding learn.senkrov.com
-  // with `npx wrangler email sending enable learn.senkrov.com`, then uncomment:
-  // "send_email": [{ "name": "EMAIL" }],
-  // "vars": { "EMAIL_FROM": "noreply@learn.senkrov.com" },
+  // Transactional account email via Cloudflare Email Service.
+  // senkrov.com (apex) is onboarded for sending; mail goes out as Learn <support@senkrov.com>.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["support@senkrov.com"] }],
+  "vars": {
+    "EMAIL_FROM": "Learn <support@senkrov.com>",
+    "EMAIL_REPLY_TO": "support@senkrov.com"
+  },
   "routes": [
     {
       "pattern": "learn.senkrov.com",

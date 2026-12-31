@@ -90,6 +90,22 @@ export function AboutView({ onSelectCourse, onStartLiveLesson }: AboutViewProps)
           </div>
         </section>
 
+        <section className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-12 sm:pb-14">
+          <h2 className="font-serif-editorial text-[1.7rem] sm:text-[1.95rem] font-medium text-[var(--fg)] mb-4">
+            Contact
+          </h2>
+          <p className="m-0">
+            Questions, feedback, or help with your account? Email{' '}
+            <a
+              href="mailto:support@senkrov.com"
+              className="learn-focus underline underline-offset-2 hover:text-[var(--accent)]"
+            >
+              support@senkrov.com
+            </a>
+            .
+          </p>
+        </section>
+
         <section className="border-t border-[var(--border)] pt-10 sm:pt-12 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)]">

@@ -92,8 +92,12 @@ function LegalContent({ kind }: { kind: LegalKind }) {
           </h2>
           <p className="mb-6">
             {kind === 'privacy'
-              ? 'For questions about your information or a privacy request, contact us via the About page.'
-              : 'For questions about these terms, contact us via the About page.'}
+              ? 'For questions about your information or a privacy request, email us at '
+              : 'For questions about these terms, email us at '}
+            <a href="mailto:support@senkrov.com" className="learn-focus underline underline-offset-2 hover:text-[var(--fg)]">
+              support@senkrov.com
+            </a>
+            .
           </p>
           <div className="flex flex-wrap gap-3">
             <a
