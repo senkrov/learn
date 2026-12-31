@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { followHash } from './LegalView';
 import { COURSES, getDomainById } from '../../data/curriculum';
 import type { CourseId } from '../../types/curriculum';
 
@@ -62,6 +63,30 @@ export function AboutView({ onSelectCourse, onStartLiveLesson }: AboutViewProps)
                 </button>
               );
             })}
+          </div>
+        </section>
+
+        <section className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-12 sm:pb-14">
+          <h2 className="font-serif-editorial text-[1.7rem] sm:text-[1.95rem] font-medium text-[var(--fg)] mb-6">
+            Your information and site rules
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="/privacy"
+              onClick={(event) => followHash(event, '#/privacy')}
+              className="learn-focus learn-btn-secondary"
+            >
+              Privacy Policy
+              <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </a>
+            <a
+              href="/terms"
+              onClick={(event) => followHash(event, '#/terms')}
+              className="learn-focus learn-btn-secondary"
+            >
+              Terms of Service
+              <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </a>
           </div>
         </section>
 

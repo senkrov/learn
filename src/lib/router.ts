@@ -6,6 +6,8 @@ export type AppRoute =
   | { kind: 'course'; courseId: CourseId }
   | { kind: 'lesson'; slug: string }
   | { kind: 'about' }
+  | { kind: 'privacy' }
+  | { kind: 'terms' }
   | { kind: 'profile' }
   | { kind: 'verify-email'; token: string }
   | { kind: 'reset-password'; token: string };
@@ -30,6 +32,10 @@ export function parseHashRoute(hash: string): AppRoute {
 
   if (segments[0] === 'profile') {
     return { kind: 'profile' };
+  }
+
+  if (segments[0] === 'privacy' || segments[0] === 'terms') {
+    return { kind: segments[0] };
   }
 
   if (segments[0] === 'verify-email') {
@@ -75,14 +81,40 @@ export function buildProfileHash(): string {
   return '#/profile';
 }
 
+const LEGAL_PATH = /^\/(privacy|terms)(?:\.html|\/)?$/;
+
+export function parseLocationRoute(hash: string, pathname: string): AppRoute {
+  if (!hash || hash === '#') {
+    const match = LEGAL_PATH.exec(pathname);
+    if (match) {
+      return { kind: match[1] as 'privacy' | 'terms' };
+    }
+  }
+  return parseHashRoute(hash);
+}
+
+function currentRoute(): AppRoute {
+  return parseLocationRoute(window.location.hash, window.location.pathname);
+}
+
 export function useHashRoute() {
   const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { kind: 'home' }
+    typeof window !== 'undefined' ? currentRoute() : { kind: 'home' }
   );
 
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(parseHashRoute(window.location.hash));
+      const next = currentRoute();
+      // Keep the address bar consistent after moving away from or between legal pages.
+      if (window.location.hash && window.location.hash !== '#') {
+        const isLegal = next.kind === 'privacy' || next.kind === 'terms';
+        if (isLegal || LEGAL_PATH.test(window.location.pathname)) {
+          const pathname = isLegal ? '/' + next.kind : '/';
+          const hash = isLegal ? '' : window.location.hash;
+          window.history.replaceState(window.history.state, '', pathname + window.location.search + hash);
+        }
+      }
+      setRoute(next);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('hashchange', onHashChange);

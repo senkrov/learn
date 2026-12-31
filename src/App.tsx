@@ -8,6 +8,7 @@ import { Footer } from './components/layout/Footer';
 import { HomeLabsView } from './components/layout/HomeLabsView';
 import { CourseView } from './components/layout/CourseView';
 import { AboutView } from './components/layout/AboutView';
+import { LegalView } from './components/layout/LegalView';
 import { ProfileView } from './components/layout/ProfileView';
 import { ResetPasswordView, VerifyEmailView } from './components/layout/AuthActionViews';
 import { XpToast } from './components/ui/XpToast';
@@ -123,6 +124,8 @@ function LearnShell() {
               onSelectCourse={navigateToCourse}
               onStartLiveLesson={() => navigateToLesson('position-velocity-and-acceleration')}
             />
+          ) : route.kind === 'privacy' || route.kind === 'terms' ? (
+            <LegalView key={route.kind} kind={route.kind} />
           ) : route.kind === 'profile' ? (
             <ProfileView
               onSelectCourse={navigateToCourse}

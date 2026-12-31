@@ -1,3 +1,5 @@
+import { LegalLink } from './LegalView';
+
 interface FooterProps {
   onNavigateAbout: () => void;
   onNavigateProfile: () => void;
@@ -11,7 +13,7 @@ export function Footer({ onNavigateAbout, onNavigateProfile }: FooterProps) {
         <p className="m-0">
           Learn — calm, interactive lessons built from first principles.
         </p>
-        <nav aria-label="Footer" className="flex items-center gap-5 shrink-0">
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:shrink-0">
           <button
             type="button"
             onClick={onNavigateAbout}
@@ -26,6 +28,14 @@ export function Footer({ onNavigateAbout, onNavigateProfile }: FooterProps) {
           >
             Profile
           </button>
+          <LegalLink
+            kind="privacy"
+            className="learn-focus hover:text-[var(--fg)] transition-colors"
+          />
+          <LegalLink
+            kind="terms"
+            className="learn-focus hover:text-[var(--fg)] transition-colors"
+          />
         </nav>
       </div>
     </footer>
