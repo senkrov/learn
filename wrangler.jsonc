@@ -20,12 +20,14 @@
     {
       "binding": "DB",
       "database_name": "learn-db",
-      // Placeholder ID for local wrangler dev / miniflare only.
-      // Before deploying to Cloudflare, run `wrangler d1 create learn-db` and replace this ID.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "98784467-f2ee-482b-a7b7-d80e3e1ec2ca",
       "migrations_dir": "migrations"
     }
   ],
+  // Optional: enable Cloudflare Email Service after onboarding learn.senkrov.com
+  // with `npx wrangler email sending enable learn.senkrov.com`, then uncomment:
+  // "send_email": [{ "name": "EMAIL" }],
+  // "vars": { "EMAIL_FROM": "noreply@learn.senkrov.com" },
   "routes": [
     {
       "pattern": "learn.senkrov.com",
