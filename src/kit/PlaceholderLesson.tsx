@@ -1,5 +1,6 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight, Clock, SlidersHorizontal, Sparkles } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { useProgress } from '../lib/progressContext';
+import { ArrowLeft, ArrowRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { CourseMeta, DomainMeta, Lesson } from '../types/curriculum';
 import { KeyIdea, LessonObjectives, Section, WorkedExample } from './course';
 
@@ -23,37 +24,34 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
   nextLesson,
   onBackToCourse,
   onSelectLesson,
-}) => (
+}) => {
+  const { markLessonVisited } = useProgress();
+  useEffect(() => {
+    markLessonVisited(lesson.id);
+  }, [lesson.id, markLessonVisited]);
+  return (
   <div className="flex-1 bg-[var(--bg)] text-[var(--fg)]">
-    <main className="max-w-[700px] mx-auto px-5 sm:px-6 pt-8 sm:pt-12 pb-24">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-tabular text-[12px] text-[var(--accent-active)]">
+    <main className="max-w-[700px] mx-auto px-5 sm:px-6 pt-12 sm:pt-20 pb-24">
+      <div className="text-[14px] text-[var(--muted)]">
         <button
           type="button"
           onClick={onBackToCourse}
-          className="learn-focus hover:underline underline-offset-4 cursor-pointer"
+          className="learn-focus font-medium text-[var(--accent-active)] hover:underline underline-offset-4 cursor-pointer"
         >
           {course.title}
         </button>
-        <span className="text-[var(--muted)]" aria-hidden="true">·</span>
-        <span className="text-[var(--muted)]">{lesson.unitTitle}</span>
-        <span className="text-[var(--muted)]" aria-hidden="true">·</span>
+        <span className="mx-2" aria-hidden="true">·</span>
         <span>{`Lesson ${lesson.number}`}</span>
-        <span className="text-[var(--muted)]" aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-1 text-[var(--muted)]">
-          <Clock className="w-3 h-3" strokeWidth={1.9} aria-hidden="true" />
-          {`${lesson.estimatedMinutes} min`}
-        </span>
       </div>
 
-      <h1 className="mt-2.5 font-serif-editorial text-[2rem] sm:text-[2.45rem] font-medium tracking-[-0.024em] leading-[1.12]">
+      <h1 className="mt-4 font-serif-editorial text-[2.7rem] sm:text-[3.6rem] font-medium tracking-[-0.03em] leading-[1.04]">
         {lesson.title}
       </h1>
-      <p className="mt-3 text-[16.5px] leading-[1.65] text-[var(--muted)]">{lesson.question}</p>
-
-      {/* Unmistakable Coming Soon / Placeholder Banner */}
+      <p className="mt-5 text-[18px] sm:text-[19px] leading-[1.6] text-[var(--muted)]">{lesson.question}</p>
+{/* Unmistakable Coming Soon / Placeholder Banner */}
       <div
         role="status"
-        className="mt-6 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)]/75 px-4 py-3.5 flex items-start gap-3"
+        className="mt-8 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)]/75 px-4 py-3.5 flex items-start gap-3"
       >
         <Sparkles className="w-4 h-4 text-[var(--accent-active)] mt-0.5 shrink-0" strokeWidth={2} aria-hidden="true" />
         <div className="text-[14px] leading-[1.55] text-[var(--fg)]/88">
@@ -170,4 +168,5 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
       </footer>
     </main>
   </div>
-);
+  );
+};

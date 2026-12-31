@@ -1,5 +1,6 @@
-import { ArrowLeft } from 'lucide-react';
-import { DOMAINS } from '../../data/curriculum';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, Play, Settings2 } from 'lucide-react';
+import { COURSES, getAllAvailableLessons, getDomainById } from '../../data/curriculum';
 import { useProgress } from '../../lib/progressContext';
 import type { AppRoute } from '../../lib/router';
 import type { CourseId } from '../../types/curriculum';
@@ -7,164 +8,238 @@ import { EclipseThemeToggle } from '../ui/EclipseThemeToggle';
 
 interface TopBarProps {
   route: AppRoute;
-  activeCourseId?: CourseId;
   onNavigateHome: () => void;
   onSelectCourse: (courseId: CourseId) => void;
   onNavigateAbout: () => void;
+  onSelectLesson: (slug: string) => void;
   onOpenProgress: () => void;
 }
 
+const FALLBACK_SLUG = 'position-velocity-and-acceleration';
+
+/**
+ * Minimal top bar: Learn wordmark on the left, profile menu + theme toggle on the right.
+ * Courses, continue, and About live in the profile dropdown so the bar stays quiet.
+ */
 export function TopBar({
   route,
-  activeCourseId,
   onNavigateHome,
   onSelectCourse,
   onNavigateAbout,
+  onSelectLesson,
   onOpenProgress,
 }: TopBarProps) {
-  const { activeLearner } = useProgress();
+  const { activeLearner, learnersList, switchLearner } = useProgress();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const panelId = useId();
   const isLesson = route.kind === 'lesson';
+
+  const all = getAllAvailableLessons();
+  const last = activeLearner.lastVisitedLessonId
+    ? all.find((ctx) => ctx.lesson.id === activeLearner.lastVisitedLessonId)
+    : undefined;
+  const continueCtx = last ?? all.find((ctx) => ctx.lesson.slug === FALLBACK_SLUG) ?? all[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    const first = panelRef.current?.querySelector<HTMLElement>('[data-menu-item]');
+    first?.focus();
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [route]);
+
+  const onPanelKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[data-menu-item]') ?? []);
+    if (items.length === 0) return;
+    e.preventDefault();
+    const idx = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx - 1 + items.length) % items.length;
+    items[next]?.focus();
+  };
+
+  const go = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
 
   return (
     <header className="border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-md sticky top-0 z-40">
-      <div className="max-w-[1000px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-        <div className="flex items-center min-w-0">
-          <button
-            type="button"
-            onClick={onNavigateHome}
-            aria-label={isLesson ? 'Back to Learn home' : 'Learn home'}
-            className="learn-focus group inline-flex items-center gap-1.5 min-h-[42px] pr-2 text-[var(--fg)] cursor-pointer shrink-0"
-          >
-            {isLesson ? (
-              <ArrowLeft
-                className="w-3.5 h-3.5 text-[var(--muted)] group-hover:text-[var(--fg)] transition-colors"
-                strokeWidth={1.9}
-              />
-            ) : null}
-            <span className="font-serif-editorial text-[21px] font-medium tracking-[-0.02em]">
-              Learn
-            </span>
-          </button>
-        </div>
-
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5">
-          <button
-            type="button"
-            onClick={onNavigateHome}
-            aria-current={route.kind === 'home' ? 'page' : undefined}
-            className={`learn-focus inline-flex items-center h-14 px-1 text-[13.5px] transition-colors cursor-pointer relative ${
-              route.kind === 'home' ? 'text-[var(--fg)] font-medium' : 'text-[var(--muted)] hover:text-[var(--fg)]'
-            }`}
-          >
-            <span>Courses</span>
-            {route.kind === 'home' ? (
-              <span aria-hidden="true" className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--fg)]" />
-            ) : null}
-          </button>
-
-          {DOMAINS.map((domain) => {
-            const isActive = activeCourseId === domain.id;
-            return (
-              <button
-                key={domain.id}
-                type="button"
-                onClick={() => onSelectCourse(domain.id)}
-                aria-current={route.kind === 'course' && isActive ? 'page' : undefined}
-                className={`learn-focus inline-flex items-center h-14 px-1 text-[13.5px] transition-colors cursor-pointer relative whitespace-nowrap ${
-                  isActive ? 'text-[var(--fg)] font-medium' : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                }`}
-              >
-                <span>{domain.shortTitle}</span>
-                {isActive ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 right-0 bottom-0 h-[1.5px]"
-                    style={{ backgroundColor: `var(${domain.accentVar})` }}
-                  />
-                ) : null}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={onNavigateAbout}
-            aria-current={route.kind === 'about' ? 'page' : undefined}
-            className={`learn-focus inline-flex items-center h-14 px-1 text-[13.5px] transition-colors cursor-pointer relative ${
-              route.kind === 'about' ? 'text-[var(--fg)] font-medium' : 'text-[var(--muted)] hover:text-[var(--fg)]'
-            }`}
-          >
-            <span>About</span>
-            {route.kind === 'about' ? (
-              <span aria-hidden="true" className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--fg)]" />
-            ) : null}
-          </button>
-        </nav>
+      <div className="max-w-[1040px] mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onNavigateHome}
+          aria-label={isLesson ? 'Back to Learn home' : 'Learn home'}
+          className="learn-focus inline-flex items-center min-h-[44px] pr-2 text-[var(--fg)] cursor-pointer shrink-0"
+        >
+          <span className="font-serif-editorial text-[23px] font-medium tracking-[-0.02em]">Learn</span>
+        </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenProgress}
-            aria-label={`Profiles and progress for ${activeLearner.name}`}
-            className="learn-focus inline-flex items-center min-h-[36px] px-2.5 py-1 rounded-md text-xs text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer max-w-[130px] truncate"
-          >
-            {activeLearner.name}
-          </button>
+          <div ref={rootRef} className="relative">
+            <button
+              ref={buttonRef}
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={`Profile menu for ${activeLearner.name}`}
+              className={`learn-focus inline-flex items-center gap-1.5 min-h-[40px] pl-3 pr-2.5 rounded-full border text-[13.5px] font-medium cursor-pointer transition-colors ${
+                open
+                  ? 'border-[var(--fg)]/30 bg-[var(--surface-subtle)] text-[var(--fg)]'
+                  : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg)]/85 hover:bg-[var(--surface-subtle)] hover:border-[var(--fg)]/30'
+              }`}
+            >
+              <span className="max-w-[110px] truncate">{activeLearner.name}</span>
+              <ChevronDown
+                className={`w-4 h-4 text-[var(--muted)] transition-transform ${open ? 'rotate-180' : ''}`}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </button>
+
+            {open ? (
+              <div
+                ref={panelRef}
+                id={panelId}
+                role="menu"
+                aria-label="Profile and navigation"
+                onKeyDown={onPanelKeyDown}
+                className="fixed left-4 right-4 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[340px] rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_16px_48px_rgba(0,0,0,0.18)] overflow-hidden"
+              >
+                <div className="px-4 pt-4 pb-3">
+                  <div className="text-[12px] text-[var(--muted)]">Learning as</div>
+                  <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] leading-tight mt-0.5">
+                    {activeLearner.name}
+                  </div>
+                  {learnersList.length > 1 ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Switch learner">
+                      {learnersList.map((l) => {
+                        const active = l.id === activeLearner.id;
+                        return (
+                          <button
+                            key={l.id}
+                            type="button"
+                            data-menu-item
+                            role="menuitemradio"
+                            aria-checked={active}
+                            onClick={() => switchLearner(l.id)}
+                            className={`learn-focus inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded-full border text-[12.5px] cursor-pointer transition-colors ${
+                              active
+                                ? 'border-[var(--accent-active)] bg-[var(--accent-active-soft)] text-[var(--accent-active)] font-medium'
+                                : 'border-[var(--border-strong)] text-[var(--fg)]/80 hover:bg-[var(--surface-subtle)]'
+                            }`}
+                          >
+                            {active ? <Check className="w-3 h-3" strokeWidth={2.4} aria-hidden="true" /> : null}
+                            {l.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+
+                {continueCtx ? (
+                  <div className="px-3 pb-3">
+                    <button
+                      type="button"
+                      data-menu-item
+                      role="menuitem"
+                      onClick={go(() => onSelectLesson(continueCtx.lesson.slug))}
+                      className="learn-focus group w-full text-left rounded-xl px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                      style={{ backgroundColor: 'var(--accent-active)', color: 'var(--bg)' }}
+                    >
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-[12px] opacity-85">
+                          <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                          {last ? 'Continue where you left off' : 'Start here'}
+                        </span>
+                        <span className="block mt-0.5 font-serif-editorial text-[1.12rem] font-medium leading-snug truncate">
+                          {continueCtx.lesson.title}
+                        </span>
+                        <span className="block text-[12px] opacity-80">
+                          {`${continueCtx.course.title} · Lesson ${continueCtx.lesson.number}`}
+                        </span>
+                      </span>
+                      <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" strokeWidth={2} />
+                    </button>
+                  </div>
+                ) : null}
+
+                <div className="border-t border-[var(--border)] px-2 py-2">
+                  <div className="px-2.5 pt-1 pb-1 text-[12px] text-[var(--muted)]">Courses</div>
+                  {COURSES.map((course) => {
+                    const domain = getDomainById(course.id);
+                    return (
+                      <button
+                        key={course.id}
+                        type="button"
+                        data-menu-item
+                        role="menuitem"
+                        onClick={go(() => onSelectCourse(course.id))}
+                        className="learn-focus w-full text-left min-h-[40px] px-2.5 rounded-lg flex items-center gap-2.5 text-[14.5px] text-[var(--fg)]/90 hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: `var(${domain.accentVar})` }}
+                        />
+                        <span className="flex-1">{course.title}</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[var(--muted)]" strokeWidth={1.8} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-[var(--border)] px-2 py-2">
+                  <button
+                    type="button"
+                    data-menu-item
+                    role="menuitem"
+                    onClick={go(onNavigateAbout)}
+                    className="learn-focus w-full text-left min-h-[40px] px-2.5 rounded-lg flex items-center text-[14.5px] text-[var(--fg)]/90 hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors"
+                  >
+                    About Learn
+                  </button>
+                  <button
+                    type="button"
+                    data-menu-item
+                    role="menuitem"
+                    onClick={go(onOpenProgress)}
+                    className="learn-focus w-full text-left min-h-[40px] px-2.5 rounded-lg flex items-center gap-2 text-[14px] text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors"
+                  >
+                    <Settings2 className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+                    Profiles &amp; progress
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           <EclipseThemeToggle />
         </div>
       </div>
-
-      {/* Responsive mobile nav bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="flex md:hidden items-center gap-1 px-4 pb-2 overflow-x-auto border-t border-[var(--border)]/60"
-      >
-        <button
-          type="button"
-          onClick={onNavigateHome}
-          aria-current={route.kind === 'home' ? 'page' : undefined}
-          className={`learn-focus shrink-0 min-h-[34px] px-2.5 rounded-md text-[12.5px] cursor-pointer transition-colors ${
-            route.kind === 'home'
-              ? 'bg-[var(--surface-subtle)] text-[var(--fg)] font-medium'
-              : 'text-[var(--muted)] hover:text-[var(--fg)]'
-          }`}
-        >
-          Courses
-        </button>
-
-        {DOMAINS.map((domain) => {
-          const isActive = activeCourseId === domain.id;
-          return (
-            <button
-              key={domain.id}
-              type="button"
-              onClick={() => onSelectCourse(domain.id)}
-              aria-current={route.kind === 'course' && isActive ? 'page' : undefined}
-              className={`learn-focus shrink-0 min-h-[34px] px-2.5 rounded-md text-[12.5px] cursor-pointer transition-colors ${
-                isActive
-                  ? 'bg-[var(--surface-subtle)] text-[var(--fg)] font-medium'
-                  : 'text-[var(--muted)] hover:text-[var(--fg)]'
-              }`}
-            >
-              {domain.shortTitle}
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={onNavigateAbout}
-          aria-current={route.kind === 'about' ? 'page' : undefined}
-          className={`learn-focus shrink-0 min-h-[34px] px-2.5 rounded-md text-[12.5px] cursor-pointer transition-colors ${
-            route.kind === 'about'
-              ? 'bg-[var(--surface-subtle)] text-[var(--fg)] font-medium'
-              : 'text-[var(--muted)] hover:text-[var(--fg)]'
-          }`}
-        >
-          About
-        </button>
-      </nav>
     </header>
   );
 }

@@ -256,21 +256,19 @@ export function LessonPage({
             ['--accent-active-soft' as string]: `var(${domain.accentSoftVar})`,
           }}
         >
-          <main className="max-w-[620px] mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-24">
-            <div className="text-[13px] font-medium text-[var(--accent-active)]">
+          <main className="max-w-[680px] mx-auto px-5 sm:px-6 pt-12 sm:pt-20 pb-24">
+            <div className="text-[14px] text-[var(--muted)]">
               <button
                 type="button"
                 onClick={onBack}
-                className="learn-focus hover:underline underline-offset-4 cursor-pointer"
+                className="learn-focus font-medium text-[var(--accent-active)] hover:underline underline-offset-4 cursor-pointer"
               >
                 {lesson.courseTitle}
               </button>
-              <span className="text-[var(--muted)] mx-1.5" aria-hidden="true">·</span>
-              <span className="text-[var(--muted)]">{lesson.unitTitle}</span>
-              <span className="text-[var(--muted)] mx-1.5" aria-hidden="true">·</span>
-              <span>{`Lesson ${lesson.number} · ${lesson.estimatedMinutes} min`}</span>
+              <span className="mx-2" aria-hidden="true">·</span>
+              <span>{`Lesson ${lesson.number}`}</span>
             </div>
-            <h1 className="mt-2 font-serif-editorial text-[2.05rem] sm:text-[2.4rem] font-medium tracking-[-0.022em] leading-[1.12]">
+            <h1 className="mt-4 mb-10 sm:mb-12 font-serif-editorial text-[2.7rem] sm:text-[3.6rem] font-medium tracking-[-0.03em] leading-[1.04]">
               {lesson.title}
             </h1>
 

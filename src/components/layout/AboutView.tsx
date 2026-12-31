@@ -9,22 +9,19 @@ interface AboutViewProps {
 
 export function AboutView({ onSelectCourse, onStartLiveLesson }: AboutViewProps) {
   return (
-    <main className="w-full max-w-[740px] mx-auto px-5 sm:px-6 pt-10 sm:pt-16 pb-24">
-      <header className="mb-10">
-        <div className="font-mono-tabular text-[12px] font-semibold text-[var(--accent-active)] mb-2">
-          About Learn
-        </div>
-        <h1 className="font-serif-editorial text-[2.15rem] sm:text-[2.65rem] font-medium tracking-[-0.025em] leading-[1.12] text-[var(--fg)]">
+    <main className="w-full max-w-[820px] mx-auto px-5 sm:px-6 pt-14 sm:pt-24 pb-28">
+      <header className="pb-12 sm:pb-16">
+        <h1 className="font-serif-editorial text-[2.9rem] sm:text-[4.25rem] font-medium tracking-[-0.032em] leading-[1.02] text-[var(--fg)]">
           Education built for today’s world and what comes next.
         </h1>
-        <p className="mt-4 text-[17px] leading-[1.7] text-[var(--muted)]">
-          Most learning sites copy old textbooks onto a webpage — walls of symbols, passive videos, and topics organized for another century. Learn starts from scratch.
+        <p className="mt-6 text-[18px] sm:text-[20px] leading-[1.6] text-[var(--muted)] max-w-[46ch]">
+          Plain-language lessons with live simulations, built from scratch instead of copied from old textbooks.
         </p>
       </header>
 
-      <div className="space-y-10 text-[16px] leading-[1.74] text-[var(--fg)]/90">
-        <section>
-          <h2 className="font-serif-editorial text-[1.45rem] font-medium text-[var(--fg)] mb-3">
+      <div className="text-[16px] leading-[1.74] text-[var(--fg)]/90">
+        <section className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-12 sm:pb-14">
+          <h2 className="font-serif-editorial text-[1.7rem] sm:text-[1.95rem] font-medium text-[var(--fg)] mb-4">
             How every lesson works
           </h2>
           <p className="mb-4">
@@ -35,8 +32,8 @@ export function AboutView({ onSelectCourse, onStartLiveLesson }: AboutViewProps)
           </p>
         </section>
 
-        <section>
-          <h2 className="font-serif-editorial text-[1.45rem] font-medium text-[var(--fg)] mb-4">
+        <section className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-12 sm:pb-14">
+          <h2 className="font-serif-editorial text-[1.7rem] sm:text-[1.95rem] font-medium text-[var(--fg)] mb-6">
             Why these four subjects
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -68,7 +65,7 @@ export function AboutView({ onSelectCourse, onStartLiveLesson }: AboutViewProps)
           </div>
         </section>
 
-        <section className="pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-4">
+        <section className="border-t border-[var(--border)] pt-10 sm:pt-12 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)]">
               Ready to try the first live lesson?

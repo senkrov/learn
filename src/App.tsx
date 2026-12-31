@@ -92,10 +92,10 @@ function LearnShell() {
       >
         <TopBar
           route={route}
-          activeCourseId={activeCourseId}
           onNavigateHome={navigateHome}
           onSelectCourse={navigateToCourse}
           onNavigateAbout={navigateToAbout}
+          onSelectLesson={navigateToLesson}
           onOpenProgress={() => setProgressModalOpen(true)}
         />
 

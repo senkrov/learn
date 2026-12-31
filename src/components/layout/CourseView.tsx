@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Clock, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock, Play } from 'lucide-react';
 import { getAllAvailableLessons, getCourseById, getDomainById } from '../../data/curriculum';
 import { getLessonMastery } from '../../lib/progressStore';
 import { useProgress } from '../../lib/progressContext';
@@ -19,17 +19,10 @@ export function CourseView({ courseId, onBackHome, onSelectLesson }: CourseViewP
   const domain = getDomainById(courseId);
   const allById = new Map(getAllAvailableLessons().map((ctx) => [ctx.lesson.id, ctx]));
 
-  const courseLessons = course.units.flatMap((u) =>
-    u.lessonIds.map((id) => allById.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x))
-  );
-  const liveCount = courseLessons.filter((ctx) => ctx.lesson.status === 'live').length;
-  const completedLive = courseLessons.filter(
-    (ctx) => ctx.lesson.status === 'live' && getLessonMastery(activeLearner, ctx.lesson).isComplete
-  ).length;
 
   return (
     <main
-      className="w-full max-w-[820px] mx-auto px-5 sm:px-6 pt-8 sm:pt-14 pb-24"
+      className="w-full max-w-[860px] mx-auto px-5 sm:px-6 pt-6 sm:pt-10 pb-24"
       style={{
         ['--course-accent' as string]: `var(${domain.accentVar})`,
         ['--course-accent-soft' as string]: `var(${domain.accentSoftVar})`,
@@ -44,69 +37,53 @@ export function CourseView({ courseId, onBackHome, onSelectLesson }: CourseViewP
         <span>All courses</span>
       </button>
 
-      {/* Course Header */}
-      <header className="mb-10 pb-8 border-b border-[var(--border)]">
-        <div className="flex flex-wrap items-center gap-2.5 mb-3">
-          <span
-            className="inline-flex items-center px-2.5 py-0.5 rounded-full font-mono-tabular text-[11.5px] font-semibold"
-            style={{
-              color: 'var(--course-accent)',
-              backgroundColor: 'var(--course-accent-soft)',
-            }}
-          >
-            {`${course.units.length} units · ${courseLessons.length} lessons`}
-          </span>
-          {liveCount > 0 ? (
-            <span className="font-mono-tabular text-[12px] text-[var(--muted)]">
-              {`${completedLive}/${liveCount} live lesson${liveCount === 1 ? '' : 's'} completed`}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 font-mono-tabular text-[12px] text-[var(--muted)]">
-              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
-              Course outline · lessons in progress
-            </span>
-          )}
-        </div>
-
-        <h1 className="font-serif-editorial text-[2.2rem] sm:text-[2.7rem] font-medium tracking-[-0.025em] leading-[1.1] text-[var(--fg)]">
+      {/* Course headline */}
+      <header className="pt-4 sm:pt-8 pb-12 sm:pb-16">
+        <h1 className="font-serif-editorial text-[3.2rem] sm:text-[4.75rem] font-medium tracking-[-0.034em] leading-[1.0] text-[var(--fg)]">
           {course.title}
         </h1>
-        <p className="mt-3 text-[16.5px] leading-[1.68] text-[var(--muted)] max-w-[60ch]">
-          {course.description}
+        <p className="mt-6 text-[18px] sm:text-[20px] leading-[1.6] text-[var(--muted)] max-w-[48ch]">
+          {course.tagline}
         </p>
-
-        <div
-          className="mt-5 py-3 pl-4 pr-3 border-l-2 rounded-r-lg text-[14.5px] leading-[1.6] text-[var(--fg)]/85"
-          style={{
-            borderLeftColor: 'var(--course-accent)',
-            backgroundColor: 'var(--course-accent-soft)',
-          }}
-        >
-          <span className="font-semibold text-[var(--fg)]">Why learn this now: </span>
-          {course.whyItMatters}
-        </div>
       </header>
 
+      {/* Why learn this now — its own separated block */}
+      <section
+        aria-labelledby="why-heading"
+        className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-12 sm:pb-16 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-3 sm:gap-8"
+      >
+        <h2 id="why-heading" className="font-serif-editorial text-[1.35rem] font-medium text-[var(--course-accent)]">
+          Why learn this now
+        </h2>
+        <p className="text-[17px] sm:text-[18px] leading-[1.65] text-[var(--fg)]/88 m-0 max-w-[56ch]">
+          {course.whyItMatters}
+        </p>
+      </section>
+
       {/* Visual Unit Map / Path */}
-      <div className="space-y-12">
+      <div>
         {course.units.map((unit) => {
           const unitLessons = unit.lessonIds
             .map((id) => allById.get(id))
             .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
           return (
-            <section key={unit.id} aria-labelledby={`unit-${unit.id}`}>
-              <div className="mb-5">
-                <div className="font-mono-tabular text-[12px] font-semibold text-[var(--course-accent)]">
+            <section
+              key={unit.id}
+              aria-labelledby={`unit-${unit.id}`}
+              className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-14 sm:pb-16"
+            >
+              <div className="mb-7">
+                <div className="text-[14px] font-semibold text-[var(--course-accent)] mb-1.5">
                   {`Unit ${unit.number}`}
                 </div>
                 <h2
                   id={`unit-${unit.id}`}
-                  className="font-serif-editorial text-[1.5rem] sm:text-[1.65rem] font-medium tracking-[-0.018em] text-[var(--fg)] mt-0.5"
+                  className="font-serif-editorial text-[2rem] sm:text-[2.35rem] font-medium tracking-[-0.024em] leading-[1.1] text-[var(--fg)]"
                 >
                   {unit.title}
                 </h2>
-                <p className="text-[14.5px] text-[var(--muted)] mt-1">{unit.summary}</p>
+                <p className="text-[16px] leading-[1.6] text-[var(--muted)] mt-2.5 max-w-[56ch]">{unit.summary}</p>
               </div>
 
               {/* Connected path of lesson nodes */}
