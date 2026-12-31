@@ -117,8 +117,17 @@ export function useHashRoute() {
       setRoute(next);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
+    // Back and forward between clean legal URLs may only fire popstate.
+    const onPopState = () => {
+      setRoute(currentRoute());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   const navigate = useCallback((nextHash: string, fallbackRoute: AppRoute) => {
