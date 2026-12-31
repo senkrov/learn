@@ -1,60 +1,46 @@
 # COURSE_DESIGN.md — Learn Course & Lesson Standard
 
-**Learn** (`https://learn.senkrov.com`) teaches real subjects from first principles for curious adults and sharp young learners. Khan Academy is our north star for serious, well-structured mastery learning — paired with Learn's own calm editorial aesthetic and live, synchronized interactive labs.
+**Learn** (`https://learn.senkrov.com`) is modern interactive education built for today’s rapidly changing world and the future — not recycled past textbooks.
 
 ---
 
-## 1. Course > Unit > Lesson Hierarchy
+## 1. Exactly Four Core Courses
 
-Every lesson lives inside a real course and unit (`src/data/curriculum.ts`):
+Every lesson lives inside one of four modern subjects (`src/data/curriculum.ts`):
 
-- **Course** — e.g. *Physics from First Principles* (`physics-first-principles`).
-- **Unit** — e.g. *Unit 1: Motion & Change* (`motion-and-change`), with a clear guiding question.
-- **Lesson** — e.g. *Lesson 1.1: Position, Velocity, and Acceleration* (`lab-motion-first-principles`, `format: 'course'`).
+1. **Physics (`physics`)** — First-principles thinking and telling a good decision from a bad one (motion, energy, physical limits, scale, feedback loops).
+2. **Basic Math (`math`)** — A practical brush-up on the everyday math that actually matters (percentages, proportions, estimation, compounding, averages, odds).
+3. **Biology (`biology`)** — How living systems and your own body actually work (cells, metabolism, sleep, immunity, microbiome, DNA, evolution).
+4. **AI (`ai`)** — How modern AI actually works under the hood, where it breaks, and how to use it well every day.
 
-The learner should always see where they are (`Course · Unit · Lesson · Estimated time`), what they will learn, and why it matters.
-
----
-
-## 2. Pedagogical Arc of a Course Lesson
-
-Replace thin, 120-word puzzles with genuine, structured teaching (typically 8–12 minutes, 300–2,500 words of crisp prose):
-
-1. **`<LessonObjectives>`** — 2–4 concrete, measurable learning objectives + prerequisites.
-2. **First-Principles Concept Build (`<Section>` + `<KeyIdea>`)** — Start from the simplest physical or logical question, define every term precisely with units and signs, and explain *why* before showing formulas.
-3. **Interactive Lab (`<InteractiveLab>`)** — A live, synchronized simulation or multi-representation workbench (e.g. a physical track locked frame-for-frame to live graphs and vectors). Pair it with 2–3 guided micro-experiments so the learner knows *what to test and observe*.
-4. **Misconceptions & Derivation (`<WorkedExample>`)** — Explicitly confront the 1–2 mental traps that fool most learners, then derive the core equation from geometry or first principles and walk through a concrete worked example step by step.
-5. **Mastery Checks (`<CheckQuestion>` & `<NumericCheck>`)** — At least 2 conceptual/quantitative practice checks with instant feedback, targeted wrong-answer hints, and worked explanations wired into `progressContext`.
-6. **Spaced Retrieval (`model.ts` `recall`)** — At least 2 parameterized recall prompts generated from the same pure math module so learners retain the skill over time.
+Each course has **3 units × 3 lessons (9 lessons per course, 36 total)**.
 
 ---
 
-## 3. Unmistakable Interactivity Contract
+## 2. Plain-Language First-Principles Standard
 
-A learner must know **at a glance** what is interactive and what is static reading text.
-
-- **Interactive elements MUST look interactive:**
-  - Tactile bordered surfaces (`--surface`, `--border-strong`), accent fills or rings, explicit affordance icons (`Play`, `SlidersHorizontal`, `MoveHorizontal`, `RotateCcw`), `cursor-pointer` / `cursor-ew-resize` / `cursor-grab`, hover highlights, and visible keyboard focus rings (`learn-focus`).
-  - Every `<InteractiveLab>` carries an **Interactive** badge and a short inline affordance hint (e.g. *"Pick a scenario, press Play, or drag any graph"*).
-  - Use `<ControlSlider>`, scenario preset buttons, Play/Pause buttons, upgraded `<Scrub>` pills (with horizontal-drag icon), and upgraded `<Handle>` knobs.
-- **Non-interactive elements MUST NOT look clickable:**
-  - Prose, `<LessonObjectives>`, `<KeyIdea>`, `<WorkedExample>`, live readouts (`<V>`, `<N>`), and upcoming course roadmap items use calm editorial typography, left accent bars, or quiet muted text — never button borders, hover highlights, or pointer cursors.
-- **Math typography:** MDX does not run KaTeX. Use clean Unicode mathematical notation (`v₀`, `½at²`, `Δx / Δt`, `m/s²`, `−`) rather than raw `$...$` LaTeX delimiters.
+- **Write in plain everyday English.** Imagine explaining the idea to a sharp friend over coffee, not quoting a 1970s textbook.
+- **Never drop unexplained symbols or equations.** Do not throw `x(t)`, `v₀`, `Δx`, or `½at²` at the reader cold. Explain the physical or practical idea in everyday words first — and if a symbol isn't needed, skip it completely.
+- **Tie every concept to real life and real decisions** (stopping distances, bills, sleep, spotting bad claims, using AI well).
+- **Avoid repeating the same phrase** in two places on the same page.
 
 ---
 
-## 4. Lesson Folder Contract & Guardrails
+## 3. Lesson Template Structure
 
-Each lesson lives in `src/lessons/<labId>/`:
-- `<topic>Math.ts` — pure TypeScript math, unit-tested in `src/__tests__/<topic>Math.test.ts`.
-- `model.ts` — `defineModel({ spec, params, derive, recall })` + presets/constants.
-- `figures.tsx` — interactive lab(s) built from kit primitives and SVG.
-- `lesson.mdx` — structured course lesson using kit primitives (`LessonObjectives`, `Section`, `KeyIdea`, `InteractiveLab`, `WorkedExample`, `CheckQuestion`, `NumericCheck`).
+Every lesson follows the same clear, predictable rhythm:
 
-Enforced by Vitest (`src/__tests__/lessonContent.test.ts` and `src/__tests__/lessonSimplicity.test.ts`):
-- Valid `Course > Unit > Lesson` wiring and `learningObjectives`.
-- Presence of objectives, interactive lab, worked example/key idea, and >= 2 checks matching `curriculum.ts` checkpoint IDs.
-- Substantive prose (300–2,500 words) and no raw `$...$` LaTeX syntax.
-- Working `model.ts` (`spec`, `derive()`, >= 2 `recall` prompts).
+1. **`<LessonObjectives>`** — 2–4 plain-language learning goals + prerequisites.
+2. **Core Idea (`<Section>` + `<KeyIdea>`)** — Build the concept from everyday intuition first.
+3. **Interactive Lab (`<InteractiveLab>`)** — A live simulation or sandbox with plain-English labels, scenario presets, and 2–3 quick experiments to try.
+4. **Real-World Example (`<WorkedExample>`)** — Walk step by step through an actual decision or scenario.
+5. **Mastery Checks (`<CheckQuestion>` & `<NumericCheck>`)** — At least 2 practice checks with immediate feedback and clear explanations wired into `progressContext`.
+6. **Spaced Retrieval (`model.ts` `recall`)** — At least 2 parameterized recall prompts generated from the lesson's pure math module.
 
-*(The 12 earlier two-minute everyday-decision lessons remain archived under `format: 'legacy'` and retain their original micro-lesson guardrails.)*
+---
+
+## 4. Unmistakable Interactivity Contract
+
+- **Interactive controls MUST look interactive:** unified `.learn-btn-primary` / `.learn-btn-secondary` buttons, bordered tactile sliders (`<ControlSlider>`), explicit icons, hover highlights, pointer/grab cursors, and visible focus rings (`learn-focus`).
+- **Non-interactive content MUST NOT look clickable:** prose, objectives, `<KeyIdea>`, `<WorkedExample>`, and static readouts stay calm and editorial.
+- **No raw LaTeX `$...$`:** MDX does not run KaTeX; use plain words and clean Unicode typography.

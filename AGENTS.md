@@ -3,25 +3,26 @@
 # AGENTS.md — Learn (`learn.senkrov.com`)
 
 ## Project Vision
-**Learn** (`https://learn.senkrov.com`, `senkrov/learn`, `v0.1.0`) is a modern, interactive learning site for curious adults and sharp young learners — combining Khan Academy's structured **Course > Unit > Lesson** mastery model with Learn's calm editorial aesthetic (`#121210` dark default / `#FAF8F4` warm-paper light) and synchronized interactive simulations.
+**Learn** (`https://learn.senkrov.com`, `senkrov/learn`, `v0.1.0`) is modern interactive education built for today’s world and the future — calm borderless aesthetic (`#121210` dark default / `#FAF8F4` warm-paper light), plain everyday language, live simulations, and mastery checks.
 
-- **Featured Course:** **Physics from First Principles** (`src/data/curriculum.ts`) — starting with *Unit 1: Motion & Change* -> *Lesson 1.1: Position, Velocity, and Acceleration* (`src/lessons/motion-first-principles/`), which serves as the exemplar template for all future lessons.
-- **Archived Legacy Lessons:** Twelve earlier two-minute everyday-decision lessons (Health, Money, Time, AI) remain preserved under `format: 'legacy'` in a collapsible archive on the home page.
+Four exact courses (`src/data/curriculum.ts`), 3 units × 3 lessons each (36 lessons total):
+1. **Physics (`physics`)** — First-principles thinking & real-world decisions (Lesson 1.1 is live).
+2. **Basic Math (`math`)** — Practical everyday math brush-up.
+3. **Biology (`biology`)** — How living systems and your own body work.
+4. **AI (`ai`)** — How modern AI works and how to use it well.
 
-## Course Lesson Standard
+## Lesson Standard
 Read **[COURSE_DESIGN.md](./COURSE_DESIGN.md)** before creating or modifying any lesson or kit module.
-- **Course > Unit > Lesson:** Every new lesson sets `format: 'course'`, belongs to a `courseId` and `unitId` in `COURSES`, and declares `learningObjectives`.
-- **Teach properly:** Include `<LessonObjectives>`, structured `<Section>`s, `<KeyIdea>` callouts, at least one `<InteractiveLab>`, a `<WorkedExample>`, and at least 2 mastery checks (`<CheckQuestion>` / `<NumericCheck>`) wired to `curriculum.ts` checkpoint IDs.
-- **Unmistakable interactivity:** Interactive controls (`<ControlSlider>`, `<InteractiveLab>` controls, `<Scrub>`, `<Toggle>`, `<Handle>`, check choices) must look obviously interactive with consistent borders, icons, hover/focus states, and inline hints. Static text, readouts, and upcoming roadmap items must never look clickable.
-- **Unicode math:** Use clean Unicode math (`v₀`, `½at²`, `Δx / Δt`, `m/s²`) — never raw `$...$` LaTeX (MDX does not run KaTeX).
+- **Plain language first:** Never introduce unexplained symbols, equations, or notation (`x(t)`, `v₀`, `Δx`, etc.). Explain in everyday, relatable terms or skip the notation entirely. Tie every idea to real life and decisions.
+- **Template structure:** `<LessonObjectives>`, `<Section>`, `<KeyIdea>`, `<InteractiveLab>`, `<WorkedExample>`, and >= 2 mastery checks (`<CheckQuestion>` / `<NumericCheck>`).
+- **Unmistakable interactivity:** Use consistent `.learn-btn-primary` / `.learn-btn-secondary` buttons, `<ControlSlider>`, bordered controls, icons, hover/focus states, and inline hints. Keep static text and readouts clearly non-clickable.
+- **No repeated copy:** Never repeat the same sentence or phrase in two places on a page.
 
 ## Architecture
-- **Approved Stack Exception:** React 19 + Tailwind CSS v4 + MDX (`@mdx-js/rollup`) + locally bundled variable WOFF2 typography (`@fontsource-variable/newsreader`, `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono`), with pure TypeScript math tested via Vitest. Zero external CDN requests.
-- **A lesson is a folder** `src/lessons/<labId>/` discovered automatically by `src/lessons/registry.ts`: `<topic>Math.ts` (pure, unit-tested), `model.ts` (`defineModel({ spec, params, derive, recall })`), `figures.tsx`, `lesson.mdx`.
-- **Kit (`src/kit/`):** `LessonPage.tsx`, `course.tsx` (`LessonObjectives`, `Section`, `KeyIdea`, `WorkedExample`, `InteractiveLab`, `ControlSlider`, `CheckQuestion`, `NumericCheck`), `store.ts`, `prose.tsx` (`V`, `N`, `Scrub`, `Toggle`), `pedagogy.tsx`, `runtime.ts`, and SVG `figures/`.
-- **Static Cloudflare Workers Deployment & Local Persistence:**
-  - Pure client-side static bundle (`dist/`) deployed as Cloudflare Workers Static Assets (`wrangler.jsonc`, `"name": "learn"`, custom domain `"learn.senkrov.com"`, `"workers_dev": false`).
-  - Multi-learner `UserProgressStoreV2` stored locally under `learn:progress:v1` (`src/lib/progressStore.ts`) with Leitner `review` cards (`src/lib/review.ts`) and `@media print` summary (`src/components/layout/MasterySummarySheet.tsx`).
+- **Stack:** React 19 + Tailwind CSS v4 + MDX (`@mdx-js/rollup`) + locally bundled variable WOFF2 fonts + Vitest. Zero external CDN requests.
+- **Routes (`src/lib/router.ts`):** Home (`#/`), Course page with Unit Map (`#/course/<courseId>`), Lesson page (`#/lesson/<slug>`), About page (`#/about`).
+- **Live vs. Placeholder lessons:** Live lessons live in `src/lessons/<labId>/` (`<prefix>Math.ts`, `model.ts`, `figures.tsx`, `lesson.mdx`) and are scaffolded with `npm run new-lesson -- <lab-id> <prefix> "<Title>" <courseId>`. Placeholder lessons (`status: 'placeholder'`) render automatically via `src/kit/PlaceholderLesson.tsx` in the exact Lesson 1.1 template structure.
+- **Persistence & Deployment:** Client-side static bundle (`dist/`) deployed to Cloudflare Workers Static Assets (`learn.senkrov.com`); local progress stored under `learn:progress:v1`.
 
 ## Verification & Hygiene
 - Run `npx tsc --noEmit`, `npm test`, and `npm run build` before finishing changes.

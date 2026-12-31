@@ -130,32 +130,22 @@ const TOKEN_TABLE: readonly ThemeTokenPair[] = [
     dark: parseColorToken('rgba(129, 140, 248, 0.14)'),
   },
   {
-    cssVar: '--accent-health',
-    light: parseColorToken('#1D4ED8'),
-    dark: parseColorToken('#60A5FA'),
-  },
-  {
-    cssVar: '--accent-health-soft',
-    light: parseColorToken('rgba(29, 78, 216, 0.09)'),
-    dark: parseColorToken('rgba(96, 165, 250, 0.12)'),
-  },
-  {
-    cssVar: '--accent-time',
+    cssVar: '--accent-math',
     light: parseColorToken('#B45309'),
     dark: parseColorToken('#F59E0B'),
   },
   {
-    cssVar: '--accent-time-soft',
+    cssVar: '--accent-math-soft',
     light: parseColorToken('rgba(180, 83, 9, 0.1)'),
     dark: parseColorToken('rgba(245, 158, 11, 0.13)'),
   },
   {
-    cssVar: '--accent-money',
+    cssVar: '--accent-biology',
     light: parseColorToken('#15803D'),
     dark: parseColorToken('#4ADE80'),
   },
   {
-    cssVar: '--accent-money-soft',
+    cssVar: '--accent-biology-soft',
     light: parseColorToken('rgba(21, 128, 61, 0.09)'),
     dark: parseColorToken('rgba(74, 222, 128, 0.12)'),
   },
@@ -216,7 +206,7 @@ const TOKEN_MAP = new Map<string, ThemeTokenPair>(
 );
 
 export function sampleThemeToken(cssVar: string, darkness: number): string {
-  const pair = TOKEN_MAP.get(cssVar) ?? TOKEN_MAP.get('--accent-health')!;
+  const pair = TOKEN_MAP.get(cssVar) ?? TOKEN_MAP.get('--accent-physics-DUP')!;
   return formatRgbaToken(interpolateRgba(pair.light, pair.dark, darkness));
 }
 

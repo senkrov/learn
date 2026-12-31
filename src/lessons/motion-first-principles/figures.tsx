@@ -13,10 +13,6 @@ import {
   velocityAt,
 } from './motionMath';
 
-/* -------------------------------------------------------------------------- */
-/* Helper: interactive SVG mini-plot with direct time-scrubbing               */
-/* -------------------------------------------------------------------------- */
-
 interface SyncedGraphProps {
   title: string;
   unit: string;
@@ -27,9 +23,7 @@ interface SyncedGraphProps {
   points: Array<{ t: number; y: number }>;
   color: string;
   onScrubTime: (nextT: number) => void;
-  /** Optional tangent slope (for x-t graph) */
   tangentSlope?: number;
-  /** Optional shade area from 0 to t (for v-t graph) */
   shadeAreaToT?: boolean;
 }
 
@@ -50,7 +44,7 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
   const [dragging, setDragging] = useState(false);
 
   const W = 560;
-  const H = 122;
+  const H = 120;
   const pad = { top: 14, right: 16, bottom: 22, left: 44 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
@@ -97,7 +91,6 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
   const zeroY = sy(0);
   const showZero = yDomain[0] < 0 && yDomain[1] > 0;
 
-  // Tangent line segment centered at (t, currentValue)
   let tangentLine: { x1: number; y1: number; x2: number; y2: number } | null = null;
   if (tangentSlope !== undefined) {
     const dt = 0.85;
@@ -117,7 +110,7 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]/60 px-3 pt-2.5 pb-1.5">
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <span className="text-[12.5px] font-medium text-[var(--fg)]/88">{title}</span>
-        <span className="font-mono-tabular text-[12.5px] font-semibold tabular-nums" style={{ color }}>
+        <span className="font-mono-tabular text-[12.5px] font-semibold tabular-nums shrink-0" style={{ color }}>
           {`${currentValue >= 0 ? '+' : ''}${currentValue.toFixed(1)} ${unit}`}
         </span>
       </div>
@@ -125,10 +118,10 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-[108px] select-none touch-none"
+        className="w-full h-[106px] select-none touch-none"
         style={{ cursor: dragging ? 'grabbing' : 'ew-resize' }}
         role="img"
-        aria-label={`${title} graph, currently ${currentValue.toFixed(1)} ${unit} at t = ${t.toFixed(1)} s. Click or drag to scrub time.`}
+        aria-label={`${title} graph, currently ${currentValue.toFixed(1)} ${unit} at ${t.toFixed(1)} seconds. Click or drag to scrub time.`}
         onPointerDown={(e) => {
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -146,7 +139,6 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
         }}
         onPointerCancel={() => setDragging(false)}
       >
-        {/* Subtle horizontal bounds */}
         <line x1={pad.left} x2={W - pad.right} y1={pad.top} y2={pad.top} stroke="var(--diagram-grid)" strokeWidth={1} />
         <line x1={pad.left} x2={W - pad.right} y1={H - pad.bottom} y2={H - pad.bottom} stroke="var(--diagram-grid)" strokeWidth={1} />
         {showZero ? (
@@ -162,7 +154,6 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
           />
         ) : null}
 
-        {/* Y axis labels */}
         <text x={pad.left - 7} y={pad.top + 4} textAnchor="end" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
           {yDomain[1]}
         </text>
@@ -175,7 +166,6 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
           {yDomain[0]}
         </text>
 
-        {/* X ticks */}
         {[0, 2, 4, 6, 8].map((tick) => (
           <text
             key={tick}
@@ -190,13 +180,9 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
           </text>
         ))}
 
-        {/* Shaded displacement area under v(t) */}
         {shadeAreaToT && areaD ? <path d={areaD} fill={color} fillOpacity={0.16} /> : null}
-
-        {/* Main curve */}
         <path d={pathD} fill="none" stroke={color} strokeWidth={2.3} strokeLinecap="round" />
 
-        {/* Tangent line on x(t) */}
         {tangentLine ? (
           <line
             x1={tangentLine.x1}
@@ -209,27 +195,12 @@ const SyncedGraph: React.FC<SyncedGraphProps> = ({
           />
         ) : null}
 
-        {/* Synced vertical time cursor */}
-        <line
-          x1={curX}
-          x2={curX}
-          y1={pad.top - 4}
-          y2={H - pad.bottom}
-          stroke="var(--fg)"
-          strokeOpacity={0.35}
-          strokeWidth={1.3}
-        />
-
-        {/* Active point */}
+        <line x1={curX} x2={curX} y1={pad.top - 4} y2={H - pad.bottom} stroke="var(--fg)" strokeOpacity={0.35} strokeWidth={1.3} />
         <circle cx={curX} cy={curY} r={5.5} fill={color} stroke="var(--surface)" strokeWidth={2} />
       </svg>
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* 1. Signature Interactive Lab: MotionWorkbench                              */
-/* -------------------------------------------------------------------------- */
 
 export const MotionWorkbench: React.FC = () => {
   const store = useLessonStore();
@@ -239,7 +210,6 @@ export const MotionWorkbench: React.FC = () => {
 
   const [playing, setPlaying] = useState(false);
 
-  // Smooth requestAnimationFrame playback
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -264,7 +234,6 @@ export const MotionWorkbench: React.FC = () => {
   const state = useMemo(() => motionState(v0, a, t), [v0, a, t]);
   const trajectory = useMemo(() => sampleTrajectory(v0, a, T_MAX, 80), [v0, a]);
 
-  // Compute clean track & x-graph range that encompasses the full trajectory
   const xExtent = useMemo(() => {
     let minX = -10;
     let maxX = 35;
@@ -288,7 +257,6 @@ export const MotionWorkbench: React.FC = () => {
     return [-bound, bound] as [number, number];
   }, [trajectory]);
 
-  // Strobe snapshots every 1 second up to current t
   const strobeDots = useMemo(() => {
     const dots: Array<{ sec: number; x: number }> = [];
     for (let s = 0; s <= Math.floor(t + 1e-6); s += 1) {
@@ -320,7 +288,6 @@ export const MotionWorkbench: React.FC = () => {
     store.setParam('t', 0);
   };
 
-  // Track SVG coordinates
   const trackW = 600;
   const trackH = 114;
   const trackPad = 36;
@@ -329,15 +296,13 @@ export const MotionWorkbench: React.FC = () => {
   const puckX = tx(state.x);
   const originX = tx(0);
 
-  // Vector arrow lengths in px (clamped cleanly)
   const vArrowPx = clamp(state.v * 7.5, -90, 90);
   const aArrowPx = clamp(state.a * 18, -68, 68);
 
   return (
     <div className="space-y-4">
-      {/* 1. Scenario preset buttons */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[12px] font-mono-tabular text-[var(--muted)] mr-1">Scenarios:</span>
+        <span className="text-[12px] font-mono-tabular text-[var(--muted)] mr-1">Try a scenario:</span>
         {MOTION_PRESETS.map((preset) => {
           const isActive = preset.id === activePresetId;
           return (
@@ -358,20 +323,19 @@ export const MotionWorkbench: React.FC = () => {
         })}
       </div>
 
-      {/* 2. Live 1D Motion Track with strobe ghosts & live vectors */}
       <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/75 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 text-[12px]">
           <span className="font-mono-tabular text-[var(--muted)]">
-            1D Track (dots mark each 1 s snapshot)
+            Straight track (each dot shows where the puck was 1 second apart)
           </span>
           <div className="flex items-center gap-3 font-mono-tabular text-[11.5px]">
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent-active)' }}>
               <span className="w-3 h-[2.5px] rounded-full bg-[var(--accent-active)]" />
-              Velocity v
+              Speed & direction
             </span>
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--diagram-secondary)' }}>
               <span className="w-3 h-[2.5px] rounded-full bg-[var(--diagram-secondary)]" />
-              Acceleration a
+              Acceleration push
             </span>
           </div>
         </div>
@@ -380,7 +344,7 @@ export const MotionWorkbench: React.FC = () => {
           viewBox={`0 0 ${trackW} ${trackH}`}
           className="w-full h-[106px] select-none"
           role="img"
-          aria-label={`Motion track showing object at position ${state.x.toFixed(1)} meters, velocity ${state.v.toFixed(1)} meters per second, acceleration ${state.a.toFixed(1)} meters per second squared.`}
+          aria-label={`Motion track showing object at ${state.x.toFixed(1)} meters, moving at ${state.v.toFixed(1)} meters per second, accelerating by ${state.a.toFixed(1)} meters per second each second.`}
         >
           <defs>
             <marker id="arrow-v" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -391,16 +355,13 @@ export const MotionWorkbench: React.FC = () => {
             </marker>
           </defs>
 
-          {/* Main track rail */}
           <line x1={trackPad} x2={trackW - trackPad} y1={66} y2={66} stroke="var(--border-strong)" strokeWidth={3} strokeLinecap="round" />
 
-          {/* Origin marker x = 0 */}
           <line x1={originX} x2={originX} y1={52} y2={82} stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="3 2" />
           <text x={originX} y={98} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
-            0 m
+            Start (0 m)
           </text>
 
-          {/* Track endpoints */}
           <text x={trackPad} y={98} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
             {xExtent[0]} m
           </text>
@@ -408,7 +369,6 @@ export const MotionWorkbench: React.FC = () => {
             {xExtent[1]} m
           </text>
 
-          {/* 1-second strobe ghosts */}
           {strobeDots.map((d) => (
             <g key={d.sec}>
               <circle cx={tx(d.x)} cy={66} r={4} fill="var(--accent-active)" fillOpacity={0.28} />
@@ -418,7 +378,6 @@ export const MotionWorkbench: React.FC = () => {
             </g>
           ))}
 
-          {/* Velocity arrow (above puck) */}
           {Math.abs(vArrowPx) > 4 ? (
             <g>
               <line
@@ -434,21 +393,20 @@ export const MotionWorkbench: React.FC = () => {
                 x={puckX + vArrowPx / 2}
                 y={31}
                 textAnchor="middle"
-                fontSize={10.5}
+                fontSize={10}
                 fontFamily="var(--font-mono)"
                 fontWeight={600}
                 fill="var(--accent-active)"
               >
-                v
+                speed
               </text>
             </g>
           ) : (
-            <text x={puckX} y={36} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fontWeight={600} fill="var(--accent-active)">
-              v = 0
+            <text x={puckX} y={36} textAnchor="middle" fontSize={10} fontFamily="var(--font-mono)" fontWeight={600} fill="var(--accent-active)">
+              speed = 0
             </text>
           )}
 
-          {/* Acceleration arrow (above velocity arrow) */}
           {Math.abs(aArrowPx) > 4 ? (
             <g>
               <line
@@ -461,36 +419,30 @@ export const MotionWorkbench: React.FC = () => {
                 markerEnd="url(#arrow-a)"
               />
               <text
-                x={puckX + aArrowPx + (aArrowPx > 0 ? 10 : -10)}
+                x={puckX + aArrowPx + (aArrowPx > 0 ? 16 : -16)}
                 y={19.5}
                 textAnchor="middle"
-                fontSize={10.5}
+                fontSize={10}
                 fontFamily="var(--font-mono)"
                 fontWeight={600}
                 fill="var(--diagram-secondary)"
               >
-                a
+                accel
               </text>
             </g>
           ) : null}
 
-          {/* Moving puck */}
           <circle cx={puckX} cy={66} r={10} fill="var(--accent-active)" stroke="var(--surface)" strokeWidth={2.5} />
           <circle cx={puckX} cy={66} r={3} fill="var(--surface)" />
         </svg>
       </div>
 
-      {/* 3. Playback bar + time scrubber */}
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/50 p-3">
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="learn-focus inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg text-[13.5px] font-semibold cursor-pointer transition-all"
-            style={{
-              backgroundColor: 'var(--accent-active)',
-              color: 'var(--bg)',
-            }}
+            className="learn-focus learn-btn-primary min-h-[38px] px-3.5"
           >
             {playing ? <Pause className="w-4 h-4" strokeWidth={2.2} /> : <Play className="w-4 h-4" strokeWidth={2.2} />}
             <span>{playing ? 'Pause' : 'Play'}</span>
@@ -500,47 +452,43 @@ export const MotionWorkbench: React.FC = () => {
             type="button"
             onClick={handleReset}
             aria-label="Reset time to 0 seconds"
-            title="Reset to t = 0 s"
-            className="learn-focus inline-flex items-center justify-center w-[38px] h-[38px] rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg)]/80 hover:text-[var(--fg)] hover:border-[var(--fg)]/35 cursor-pointer transition-colors"
+            title="Reset to 0 seconds"
+            className="learn-focus learn-btn-secondary w-[38px] h-[38px] p-0"
           >
             <RotateCcw className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
 
         <div className="flex-1 min-w-[180px]">
-          <ControlSlider p="t" label="Time t (scrub or press Play)" tone="fg" />
+          <ControlSlider p="t" label="Time elapsed (drag or press Play)" tone="fg" />
         </div>
       </div>
 
-      {/* 4. Parameter sliders */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-        <ControlSlider p="v0" label="Initial velocity v₀" tone="accent" showReset />
-        <ControlSlider p="a" label="Constant acceleration a" tone="secondary" showReset />
+        <ControlSlider p="v0" label="Starting speed & direction" tone="accent" showReset />
+        <ControlSlider p="a" label="Speed change each second (acceleration)" tone="secondary" showReset />
       </div>
 
-      {/* 5. Calm, non-interactive live physics readout */}
       <div
         className="rounded-lg border-l-2 border-[var(--accent-active)] bg-[var(--surface-subtle)]/55 px-4 py-3"
         aria-live="polite"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
           <span className="text-[13.5px] font-semibold text-[var(--fg)]">{state.phaseLabel}</span>
-          <span className="font-mono-tabular text-[12.5px] text-[var(--muted)] tabular-nums">
-            {`t = ${t.toFixed(1)} s · x = ${state.x.toFixed(1)} m · v = ${state.v.toFixed(1)} m/s · a = ${a.toFixed(1)} m/s²`}
+          <span className="font-mono-tabular text-[12px] text-[var(--muted)] tabular-nums">
+            {`${t.toFixed(1)} s · position ${state.x.toFixed(1)} m · velocity ${state.v.toFixed(1)} m/s`}
           </span>
         </div>
         <p className="text-[13.5px] leading-[1.55] text-[var(--muted)] m-0">{state.phaseDetail}</p>
       </div>
 
-      {/* 6. Three time-synchronized live graphs */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
-          <span>Synchronized graphs — click or drag any graph to scrub time</span>
-          <span className="font-mono-tabular">slope of x(t) = v · area under v(t) = Δx</span>
+        <div className="text-[12px] text-[var(--muted)]">
+          Live graphs — click or drag anywhere on a graph to jump to that moment
         </div>
 
         <SyncedGraph
-          title="Position x(t) — dashed orange line shows slope = velocity"
+          title="Position — where the puck is (dashed slope shows current speed)"
           unit="m"
           currentValue={state.x}
           t={t}
@@ -556,7 +504,7 @@ export const MotionWorkbench: React.FC = () => {
         />
 
         <SyncedGraph
-          title="Velocity v(t) — shaded area equals displacement Δx"
+          title="Velocity — speed & direction (shaded area equals distance traveled)"
           unit="m/s"
           currentValue={state.v}
           t={t}
@@ -572,8 +520,8 @@ export const MotionWorkbench: React.FC = () => {
         />
 
         <SyncedGraph
-          title="Acceleration a(t) — constant slope of v(t)"
-          unit="m/s²"
+          title="Acceleration — how much speed changes every second"
+          unit="m/s per s"
           currentValue={state.a}
           t={t}
           tMax={T_MAX}
@@ -589,10 +537,6 @@ export const MotionWorkbench: React.FC = () => {
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/* 2. Focused Geometry Explorer: Why x(t) = v0*t + 1/2*a*t^2                  */
-/* -------------------------------------------------------------------------- */
 
 export const SlopeAreaExplorer: React.FC = () => {
   const areaT = useParam<number>('areaT');
@@ -621,19 +565,17 @@ export const SlopeAreaExplorer: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ControlSlider p="areaT" label="Elapsed time t (with v₀ = 4 m/s and a = 2 m/s²)" tone="accent" />
+      <ControlSlider p="areaT" label="Time elapsed (starting at 4 m/s, adding 2 m/s every second)" tone="accent" />
 
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-[210px] select-none"
         role="img"
-        aria-label={`Velocity-time area decomposition at t = ${areaT.toFixed(1)} seconds: rectangle area ${rectangleArea.toFixed(1)} meters plus triangle area ${triangleArea.toFixed(1)} meters equals ${totalDisplacement.toFixed(1)} meters.`}
+        aria-label={`Distance breakdown at ${areaT.toFixed(1)} seconds: steady-speed rectangle ${rectangleArea.toFixed(1)} meters plus speed-up triangle ${triangleArea.toFixed(1)} meters equals ${totalDisplacement.toFixed(1)} meters.`}
       >
-        {/* Axes */}
         <line x1={pad.left} x2={W - pad.right} y1={y0} y2={y0} stroke="var(--diagram-axis)" strokeWidth={1.3} />
         <line x1={pad.left} x2={pad.left} y1={pad.top} y2={y0} stroke="var(--diagram-axis)" strokeWidth={1.3} />
 
-        {/* Rectangle: v0 * t */}
         <rect
           x={x0}
           y={yV0}
@@ -646,7 +588,6 @@ export const SlopeAreaExplorer: React.FC = () => {
           strokeWidth={1.2}
         />
 
-        {/* Triangle: 0.5 * a * t^2 */}
         <polygon
           points={`${x0},${yV0} ${xT},${yV0} ${xT},${yVf}`}
           fill="var(--diagram-secondary)"
@@ -656,7 +597,6 @@ export const SlopeAreaExplorer: React.FC = () => {
           strokeWidth={1.2}
         />
 
-        {/* Full velocity line */}
         <line
           x1={sx(0)}
           y1={sy(AREA_DEMO.v0)}
@@ -669,7 +609,6 @@ export const SlopeAreaExplorer: React.FC = () => {
         />
         <line x1={x0} y1={yV0} x2={xT} y2={yVf} stroke="var(--fg)" strokeWidth={2.5} />
 
-        {/* Shape labels */}
         {areaT >= 1.5 ? (
           <>
             <text
@@ -681,7 +620,7 @@ export const SlopeAreaExplorer: React.FC = () => {
               fontWeight={600}
               fill="var(--accent-active)"
             >
-              {`v₀t = ${rectangleArea.toFixed(1)} m`}
+              {`Cruise = ${rectangleArea.toFixed(1)} m`}
             </text>
             <text
               x={x0 + (xT - x0) * 0.66}
@@ -692,22 +631,20 @@ export const SlopeAreaExplorer: React.FC = () => {
               fontWeight={600}
               fill="var(--diagram-secondary)"
             >
-              {`½at² = ${triangleArea.toFixed(1)} m`}
+              {`Speed-up = ${triangleArea.toFixed(1)} m`}
             </text>
           </>
         ) : null}
 
-        {/* Y ticks */}
         {[0, 4, 8, 12, 16].map((v) => (
           <text key={v} x={pad.left - 8} y={sy(v) + 4} textAnchor="end" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
             {v}
           </text>
         ))}
         <text x={14} y={pad.top + plotH / 2} textAnchor="middle" fontSize={11} fontFamily="var(--font-mono)" fill="var(--muted)" transform={`rotate(-90 14 ${pad.top + plotH / 2})`}>
-          v (m/s)
+          speed (m/s)
         </text>
 
-        {/* X ticks */}
         {[0, 1, 2, 3, 4, 5, 6].map((sec) => (
           <text key={sec} x={sx(sec)} y={H - 10} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="var(--muted)">
             {sec}s
@@ -715,18 +652,17 @@ export const SlopeAreaExplorer: React.FC = () => {
         ))}
       </svg>
 
-      {/* Non-interactive summary equation readout */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center font-mono-tabular text-[13px]">
         <div className="rounded-lg bg-[var(--accent-active-soft)] px-3 py-2">
           <div className="text-[11px] text-[var(--muted)]">Base cruise (rectangle)</div>
-          <div className="font-semibold text-[var(--accent-active)]">{`v₀t = ${rectangleArea.toFixed(1)} m`}</div>
+          <div className="font-semibold text-[var(--accent-active)]">{`${rectangleArea.toFixed(1)} m`}</div>
         </div>
         <div className="rounded-lg bg-[var(--diagram-secondary-soft)] px-3 py-2">
-          <div className="text-[11px] text-[var(--muted)]">Extra speed (triangle)</div>
-          <div className="font-semibold text-[var(--diagram-secondary)]">{`½at² = ${triangleArea.toFixed(1)} m`}</div>
+          <div className="text-[11px] text-[var(--muted)]">Extra from speeding up (triangle)</div>
+          <div className="font-semibold text-[var(--diagram-secondary)]">{`${triangleArea.toFixed(1)} m`}</div>
         </div>
         <div className="rounded-lg bg-[var(--surface-subtle)] px-3 py-2">
-          <div className="text-[11px] text-[var(--muted)]">Total displacement x(t)</div>
+          <div className="text-[11px] text-[var(--muted)]">Total distance traveled</div>
           <div className="font-semibold text-[var(--fg)]">{`${totalDisplacement.toFixed(1)} m`}</div>
         </div>
       </div>

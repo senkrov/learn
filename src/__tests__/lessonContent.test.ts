@@ -10,15 +10,6 @@ const lessonDirs = readdirSync(LESSONS_DIR, { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(join(LESSONS_DIR, d.name, 'lesson.mdx')))
   .map((d) => d.name);
 
-const legacyDirs = lessonDirs.filter((dir) => {
-  const lesson = LABS.find((l) => l.labId === dir);
-  return lesson && lesson.format !== 'course';
-});
-
-/**
- * Removes everything that is not reader-facing paragraph prose: ESM lines,
- * JSX tags (with their attributes), `{expressions}`, and markdown headings.
- */
 export function proseOnly(mdx: string): string {
   const lines = mdx.split('\n');
   const body: string[] = [];
@@ -67,21 +58,14 @@ export function proseOnly(mdx: string): string {
   return out;
 }
 
-describe('lesson content guardrails', () => {
-  it('discovers every curriculum lesson in the registry', () => {
+describe('live lesson content guardrails', () => {
+  it('discovers every live curriculum lesson in the registry', () => {
     const ids = listLabIds();
-    for (const lesson of LABS) {
-      expect(ids, `missing model.ts/lesson.mdx for ${lesson.labId}`).toContain(lesson.labId);
+    const live = LABS.filter((l) => l.status === 'live');
+    expect(live.length).toBeGreaterThan(0);
+    for (const lesson of live) {
+      expect(ids, `missing model.ts/lesson.mdx for live lesson ${lesson.labId}`).toContain(lesson.labId);
     }
-  });
-
-  it.each(legacyDirs)('%s (legacy): prose numbers come from the model, not typed by hand', (dir) => {
-    const prose = proseOnly(readFileSync(join(LESSONS_DIR, dir, 'lesson.mdx'), 'utf8'));
-    const offenders = prose
-      .split('\n')
-      .filter((l) => /\d/.test(l))
-      .map((l) => l.trim());
-    expect(offenders, 'Use <V>, <N>, or <Scrub> for every number in legacy paragraph text').toEqual([]);
   });
 
   it.each(lessonDirs)('%s: checkpoint ids in MDX match the curriculum', (dir) => {

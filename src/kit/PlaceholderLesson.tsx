@@ -1,0 +1,173 @@
+import React from 'react';
+import { ArrowLeft, ArrowRight, Clock, SlidersHorizontal, Sparkles } from 'lucide-react';
+import type { CourseMeta, DomainMeta, Lesson } from '../types/curriculum';
+import { KeyIdea, LessonObjectives, Section, WorkedExample } from './course';
+
+interface PlaceholderLessonPageProps {
+  lesson: Lesson;
+  course: CourseMeta;
+  domain: DomainMeta;
+  nextLesson?: Lesson;
+  onBackToCourse: () => void;
+  onSelectLesson: (slug: string) => void;
+}
+
+/**
+ * Structured placeholder lesson rendered in the exact Lesson 1.1 template layout
+ * (Objectives -> Sections -> Key Idea -> Interactive Lab placeholder -> Worked Example -> Practice Checks)
+ * so every lesson in the 4-course catalog is browsable and ready to be authored.
+ */
+export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
+  lesson,
+  course,
+  nextLesson,
+  onBackToCourse,
+  onSelectLesson,
+}) => (
+  <div className="flex-1 bg-[var(--bg)] text-[var(--fg)]">
+    <main className="max-w-[700px] mx-auto px-5 sm:px-6 pt-8 sm:pt-12 pb-24">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-tabular text-[12px] text-[var(--accent-active)]">
+        <button
+          type="button"
+          onClick={onBackToCourse}
+          className="learn-focus hover:underline underline-offset-4 cursor-pointer"
+        >
+          {course.title}
+        </button>
+        <span className="text-[var(--muted)]" aria-hidden="true">·</span>
+        <span className="text-[var(--muted)]">{lesson.unitTitle}</span>
+        <span className="text-[var(--muted)]" aria-hidden="true">·</span>
+        <span>{`Lesson ${lesson.number}`}</span>
+        <span className="text-[var(--muted)]" aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1 text-[var(--muted)]">
+          <Clock className="w-3 h-3" strokeWidth={1.9} aria-hidden="true" />
+          {`${lesson.estimatedMinutes} min`}
+        </span>
+      </div>
+
+      <h1 className="mt-2.5 font-serif-editorial text-[2rem] sm:text-[2.45rem] font-medium tracking-[-0.024em] leading-[1.12]">
+        {lesson.title}
+      </h1>
+      <p className="mt-3 text-[16.5px] leading-[1.65] text-[var(--muted)]">{lesson.question}</p>
+
+      {/* Unmistakable Coming Soon / Placeholder Banner */}
+      <div
+        role="status"
+        className="mt-6 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)]/75 px-4 py-3.5 flex items-start gap-3"
+      >
+        <Sparkles className="w-4 h-4 text-[var(--accent-active)] mt-0.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+        <div className="text-[14px] leading-[1.55] text-[var(--fg)]/88">
+          <span className="font-semibold text-[var(--fg)]">Coming soon — placeholder preview.</span>{' '}
+          This lesson is outlined in our standard template so you can see the course structure. Real plain-language teaching, a live simulation, and interactive checks will fill these sections next.
+        </div>
+      </div>
+
+      <LessonObjectives
+        items={lesson.learningObjectives}
+        prerequisites="Plain everyday curiosity — no prior formulas required."
+      />
+
+      <Section title="1. Core idea in everyday terms">
+        <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+        </p>
+        <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+
+        <KeyIdea title="Key takeaway (draft)">
+          <p>{lesson.pocketRule}</p>
+        </KeyIdea>
+      </Section>
+
+      <Section title="2. Interactive lab (coming soon)">
+        <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam.
+        </p>
+
+        <div className="my-6 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8 text-center">
+          <div
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono-tabular text-[11.5px] font-semibold mb-3"
+            style={{
+              color: 'var(--accent-active)',
+              backgroundColor: 'var(--accent-active-soft)',
+            }}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+            Interactive simulation placeholder
+          </div>
+          <p className="font-serif-editorial text-[1.2rem] font-medium text-[var(--fg)]">
+            Live hands-on sandbox for “{lesson.title}”
+          </p>
+          <p className="mt-1.5 text-[14px] text-[var(--muted)] max-w-[46ch] mx-auto">
+            Will feature direct sliders, presets, and real-time visual feedback tied directly to everyday examples.
+          </p>
+        </div>
+      </Section>
+
+      <Section title="3. Real-world example">
+        <WorkedExample
+          title={`Applying ${lesson.title} to a real decision`}
+          problem="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra."
+        >
+          <p>
+            <strong>Step 1 — Break it down:</strong> Curabitur sodales ligula in libero. Sed dignissim lacinia nunc. Curabitur tortor.
+          </p>
+          <p>
+            <strong>Step 2 — Check the result:</strong> Pellentesque nibh. Aenean quam. In scelerisque sem at dolor. Maecenas mattis.
+          </p>
+        </WorkedExample>
+      </Section>
+
+      <Section title="4. Check your understanding (coming soon)">
+        <div className="space-y-4">
+          {lesson.checkpoints.map((cp, idx) => (
+            <div
+              key={cp.id}
+              className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/65 p-5"
+            >
+              <div className="font-mono-tabular text-[11.5px] font-semibold text-[var(--muted)] mb-1.5">
+                {`Practice check ${idx + 1} · Coming soon`}
+              </div>
+              <p className="text-[15.5px] font-medium text-[var(--fg)]/85 mb-2">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit — interactive question placeholder?
+              </p>
+              <p className="text-[13.5px] text-[var(--muted)] m-0">
+                Multiple-choice or quick numeric check with instant feedback and plain-English explanation.
+              </p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <footer className="mt-16 pt-6 border-t border-[var(--border)] flex flex-col gap-3">
+        {nextLesson ? (
+          <button
+            type="button"
+            onClick={() => onSelectLesson(nextLesson.slug)}
+            className="learn-focus group w-full text-left py-3 px-3 -mx-3 rounded-xl hover:bg-[var(--surface-subtle)]/70 flex items-center justify-between gap-4 min-h-[52px] cursor-pointer transition-colors"
+          >
+            <div className="min-w-0">
+              <div className="font-mono-tabular text-[12px] text-[var(--muted)]">
+                {`Up next in ${course.title} · Lesson ${nextLesson.number}`}
+              </div>
+              <div className="font-serif-editorial text-[1.2rem] font-medium group-hover:text-[var(--accent-active)] transition-colors truncate">
+                {nextLesson.title}
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--fg)] shrink-0" strokeWidth={1.8} />
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={onBackToCourse}
+          className="learn-focus self-start inline-flex items-center gap-2 min-h-[42px] text-[13.5px] font-medium text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
+          <span>{`Back to ${course.title} course`}</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+);

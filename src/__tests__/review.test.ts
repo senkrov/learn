@@ -56,14 +56,14 @@ describe('spaced review scheduling', () => {
 });
 
 describe('progress store: calibration + review', () => {
-  const lesson = LABS.find((l) => l.checkpoints.some((c) => c.kind === 'predict'))!;
-  const predictId = lesson.checkpoints.find((c) => c.kind === 'predict')!.id;
+  const lesson = LABS[0];
+  const checkId = lesson.checkpoints[0].id;
 
   it('recordEstimate passes the checkpoint, stores calibration, and enrolls recall cards', () => {
-    const store = recordEstimate(createDefaultProgressStore(), lesson, predictId, 50, 8.3, ['x:a', 'x:b'], NOW);
+    const store = recordEstimate(createDefaultProgressStore(), lesson, checkId, 50, 8.3, ['x:a', 'x:b'], NOW);
     const learner = getActiveLearner(store);
-    expect(learner.checkpointAnswers[predictId].passed).toBe(true);
-    expect(learner.calibration?.[predictId]).toMatchObject({ estimate: 50, actual: 8.3 });
+    expect(learner.checkpointAnswers[checkId].passed).toBe(true);
+    expect(learner.calibration?.[checkId]).toMatchObject({ estimate: 50, actual: 8.3 });
     expect(Object.keys(learner.review ?? {})).toEqual(['x:a', 'x:b']);
   });
 
@@ -73,7 +73,7 @@ describe('progress store: calibration + review', () => {
   });
 
   it('round-trips through validation and drops malformed optional entries', () => {
-    let store = recordEstimate(createDefaultProgressStore(), lesson, predictId, 40, 8.3, ['x:a'], NOW);
+    let store = recordEstimate(createDefaultProgressStore(), lesson, checkId, 40, 8.3, ['x:a'], NOW);
     const raw = JSON.parse(JSON.stringify(store));
     const learnerId = raw.activeLearnerId;
     raw.learners[learnerId].review['x:bad'] = { box: 'nope' };
@@ -82,7 +82,7 @@ describe('progress store: calibration + review', () => {
     if (!res.ok) return;
     store = res.data;
     const learner = getActiveLearner(store);
-    expect(learner.calibration?.[predictId].estimate).toBe(40);
+    expect(learner.calibration?.[checkId].estimate).toBe(40);
     expect(learner.review?.['x:a']).toBeDefined();
     expect(learner.review?.['x:bad']).toBeUndefined();
   });

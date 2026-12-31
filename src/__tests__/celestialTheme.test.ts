@@ -17,10 +17,10 @@ describe('Single-button solar-eclipse theme transition & 3D lunar optics', () =>
     expect(sampleThemeToken('--bg', 1)).toBe('#121210');
     expect(sampleThemeToken('--fg', 0)).toBe('#181715');
     expect(sampleThemeToken('--fg', 1)).toBe('#ECEAE4');
-    expect(sampleThemeToken('--accent-health', 0)).toBe('#1D4ED8');
-    expect(sampleThemeToken('--accent-health', 1)).toBe('#60A5FA');
-    expect(sampleThemeToken('--accent-time', 0)).toBe('#B45309');
-    expect(sampleThemeToken('--accent-time', 1)).toBe('#F59E0B');
+    expect(sampleThemeToken('--accent-physics', 0)).toBe('#4F46E5');
+    expect(sampleThemeToken('--accent-physics', 1)).toBe('#818CF8');
+    expect(sampleThemeToken('--accent-math', 0)).toBe('#B45309');
+    expect(sampleThemeToken('--accent-math', 1)).toBe('#F59E0B');
   });
 
   it('interpolates neutral surface tokens smoothly without out-of-range channels', () => {

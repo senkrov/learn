@@ -1,39 +1,32 @@
 # Learn (`learn.senkrov.com`)
 
-Two-minute lessons for everyday decisions. Each lesson is one idea in five steps: a real situation, your guess, a picture that shows why, a rule of thumb, and a calculator for your own numbers.
+Modern interactive education built for today’s rapidly changing world and the future.
 
-## Lessons
+## Courses
 
-| Health | Money | Time | AI |
-|---|---|---|---|
-| A positive test isn’t a diagnosis | Small fees, big losses | Why “almost full” means long waits | Why AI gives different answers each time |
-| Why doctors test twice | How fast money doubles | Count the line, know your wait | Why long AI answers go wrong |
-| “Doubles your risk” — from what? | Why starting early wins | Why the other line always moves faster | Why AI makes things up |
+Four core subjects, each structured into **3 units × 3 lessons (36 lessons total)**:
 
-## How a Lesson Is Built
+| Course | Focus |
+|---|---|
+| **Physics** | First-principles thinking & telling good decisions from bad ones *(Lesson 1.1 live)* |
+| **Basic Math** | Practical everyday math brush-up — percentages, growth, estimation, odds |
+| **Biology** | How living systems and your own body work — cells, metabolism, sleep, immunity, DNA |
+| **AI** | How modern AI works under the hood and how to use it well every day |
 
-`src/lessons/<labId>/`:
-- `<name>Math.ts` — pure math, unit-tested.
-- `model.ts` — learning spec (objective + misconception), the one control, `derive`, recall prompts, and `tryIt`.
-- `figures.tsx` — one picture built from kit primitives (`DotGrid`, `Bars`, `Plot`).
-- `lesson.mdx` — `<Situation>`, `<Guess>`, `<SeeIt>`, `<Rule>`, `<TryIt>`.
+## Adding a Live Lesson
 
-Lessons are discovered automatically by `src/lessons/registry.ts`; the catalog and categories live in `src/data/curriculum.ts`.
-
-```bash
-npm run new-lesson -- my-lesson ml "My title" money   # scaffold + prints the curriculum line
-npm test                                               # guardrails: five slots, ≤120 words, ≤1 control,
-                                                       # grade ≤8, no jargon, no hand-typed numbers
-```
-
-Progress, calibration records, and spaced-review cards are stored locally (`learn:progress:v1`); due reviews appear on the home page. Fonts are bundled locally (zero external requests).
+1. Scaffold the lesson folder and math test:
+   ```bash
+   npm run new-lesson -- <lab-id> <prefix> "<Title>" <physics|math|biology|ai>
+   ```
+2. Flip its entry in `src/data/curriculum.ts` from `status: 'placeholder'` to `status: 'live'`, set `labId`, and wire its checkpoint IDs.
 
 ## Local Development & Verification
 
 ```bash
 npm ci
-npm run dev                      # Local dev server on 127.0.0.1:5173
-npx tsc --noEmit                 # Strict TypeScript check
-npm test                         # Vitest (math, lesson guardrails, review scheduling, persistence)
-npm run build                    # Production static bundle -> dist/
+npm run dev          # Local dev server on http://127.0.0.1:5173
+npx tsc --noEmit     # Strict TypeScript check
+npm test             # Vitest (math, catalog & lesson guardrails, persistence, theme)
+npm run build        # Production static bundle -> dist/
 ```

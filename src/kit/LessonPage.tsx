@@ -258,9 +258,17 @@ export function LessonPage({
         >
           <main className="max-w-[620px] mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-24">
             <div className="text-[13px] font-medium text-[var(--accent-active)]">
-              {lesson.courseTitle && lesson.unitTitle
-                ? `${lesson.courseTitle} · ${lesson.unitTitle} · Lesson ${lesson.number} · ${lesson.estimatedMinutes} min`
-                : `${domain.title} · ${lesson.estimatedMinutes} min`}
+              <button
+                type="button"
+                onClick={onBack}
+                className="learn-focus hover:underline underline-offset-4 cursor-pointer"
+              >
+                {lesson.courseTitle}
+              </button>
+              <span className="text-[var(--muted)] mx-1.5" aria-hidden="true">·</span>
+              <span className="text-[var(--muted)]">{lesson.unitTitle}</span>
+              <span className="text-[var(--muted)] mx-1.5" aria-hidden="true">·</span>
+              <span>{`Lesson ${lesson.number} · ${lesson.estimatedMinutes} min`}</span>
             </div>
             <h1 className="mt-2 font-serif-editorial text-[2.05rem] sm:text-[2.4rem] font-medium tracking-[-0.022em] leading-[1.12]">
               {lesson.title}
@@ -293,7 +301,7 @@ export function LessonPage({
                 className="learn-focus inline-flex items-center gap-2 min-h-[44px] text-[13px] text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
-                <span>{lesson.format === 'course' ? 'Back to course' : 'All lessons'}</span>
+                <span>{`Back to ${lesson.courseTitle} course`}</span>
               </button>
             </footer>
           </main>

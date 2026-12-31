@@ -3,107 +3,99 @@ import { WORKED_BRAKE } from './model';
 
 <LessonObjectives
   items={[
-    'Distinguish position, velocity, and acceleration — including their signs and units.',
-    'Read velocity as the slope of position-time and displacement as the area under velocity-time.',
-    'Explain why an object can have zero velocity while still accelerating, and when negative acceleration means speeding up.',
-    'Derive x(t) = v₀t + ½at² directly from geometry instead of memorizing it.',
+    'Tell position, velocity (speed with direction), and acceleration apart in plain everyday terms.',
+    'Read a live motion track alongside its position and speed graphs.',
+    'Explain why an object can pause for an instant while still accelerating, and when negative acceleration means speeding up.',
+    'See why doubling your speed makes your stopping distance four times longer.',
   ]}
-  prerequisites="Basic arithmetic and reading a simple line graph. No calculus required."
+  prerequisites="None — just everyday intuition about driving, braking, and tossing a ball."
 />
 
-<Section title="1. Start from first principles: what does it mean to move?">
+<Section title="1. Three everyday ideas behind all motion">
 
-Before physics introduces forces, energy, or gravity, it has to answer a simpler question: **how do we describe motion precisely?**
+Before physics gets into engines, gravity, or rockets, it starts with three simple questions you already use every time you cross a street or drive a car:
 
-Suppose a puck glides along a straight track. To say where it is at any instant, we pick a reference point called the **origin** (*x* = 0 m) and a positive direction (to the right). That single signed number — positive to the right of the origin, negative to the left — is the puck's **position**, *x*(*t*).
+- **Position — where is it?** Pick a starting mark (0 meters) on a straight road. Forward is positive (+10 meters); backward is negative (−10 meters).
+- **Velocity — how fast is it moving, and which way?** Speed alone says "5 meters per second." Velocity adds direction: **+5 meters per second** means 5 meters forward each second; **−5 meters per second** means 5 meters backward each second.
+- **Acceleration — how much does velocity change each second?** If a car starts stopped and accelerates by **+2 meters per second every second**, its speed climbs like this: 0 → 2 → 4 → 6 meters per second.
 
-Position tells you *where* something is, not *where it is going*. To capture change, we ask how much position changes per second:
+<KeyIdea title="The simple chain">
 
-- **Velocity (*v*)** is the rate of change of position: *v* = Δ*x* / Δ*t*, measured in meters per second (m/s). Unlike speed, velocity carries a **sign** for direction. A puck moving left at 5 m/s has velocity −5 m/s.
-- **Acceleration (*a*)** is the rate of change of velocity: *a* = Δ*v* / Δ*t*, measured in meters per second per second (m/s²). An acceleration of −2 m/s² simply means: *every second, add −2 m/s to the velocity*.
-
-<KeyIdea title="First-principles chain">
-
-**Position** tells you where you are. **Velocity** tells you how fast position is changing (the slope of *x*(*t*)). **Acceleration** tells you how fast velocity is changing (the slope of *v*(*t*)). Each quantity is the rate of change of the one before it.
+**Position** is where you are. **Velocity** is how fast your position changes every second. **Acceleration** is how fast your velocity changes every second.
 
 </KeyIdea>
 
 </Section>
 
-<Section title="2. Explore the Motion Lab">
+<Section title="2. Play with the live Motion Lab">
 
-In a textbook, a moving object and its graphs live on separate pages. Below, they are locked together frame for frame. Press **Play**, drag the **time scrubber**, or click directly on any of the three graphs to watch how the puck, its vector arrows, and all three curves respond together.
+Press **Play**, pick a scenario, or drag anywhere on the graphs below. The puck on the track and all three graphs stay locked together frame by frame so you can *see* how speed and acceleration shape motion.
 
 <InteractiveLab
-  title="Synchronized 1D Motion Workbench"
+  title="Live 1D Motion Workbench"
   hint="Pick a scenario, press Play, or drag any graph"
 >
   <MotionWorkbench />
 </InteractiveLab>
 
-Try these three quick experiments in the lab above before reading on:
+Try these three quick experiments in the lab:
 
-1. Click **Constant cruise** (*a* = 0). Notice that the 1-second strobe dots on the track are **evenly spaced**, and the position graph *x*(*t*) is a straight line whose slope equals *v*.
-2. Click **Accelerate from rest** (*v*₀ = 0, *a* = 1.5 m/s²). Watch the strobe dots spread farther apart each second as the puck gains speed — that spreading is why *x*(*t*) curves upward into a parabola.
-3. Click **Toss & reverse** (*v*₀ = 6 m/s, *a* = −2 m/s²) and scrub time right to ***t* = 3.0 s**. Look at the two arrows on the puck: the velocity arrow vanishes (*v* = 0), while the orange acceleration arrow stays at full strength.
+1. Click **Steady cruise** (acceleration = 0). The 1-second dots on the track are **evenly spaced**, and the position graph is a straight line.
+2. Click **Speed up from rest**. Each second covers more ground than the one before, so the dots stretch farther apart and the position graph curves upward.
+3. Click **Toss & turn around** and pause right at **3.0 seconds**. The puck stops moving for an instant (speed = 0), yet the orange acceleration arrow is still pulling backward at full strength.
 
 </Section>
 
-<Section title="3. The two traps that fool almost everyone">
+<Section title="3. Two mental traps that fool almost everyone">
 
-Most confusion in introductory physics comes from mixing up *velocity* with *acceleration*. Once you separate them, two famous traps disappear.
+### Trap 1: “If something stops for an instant, acceleration must be zero”
 
-### Trap 1: “If velocity is zero, acceleration must be zero”
+Imagine tossing a tennis ball straight up. At the exact peak of its flight, it stops rising and hasn't started falling yet — for one instant, its speed is zero.
 
-Think about tossing a ball straight up (or running the **Toss & reverse** scenario at *t* = 3.0 s). At the very top of its arc, the ball stops moving upward and has not yet started moving downward — for one instant, *v* = 0.
+Does gravity switch off at the top? No. If acceleration were zero there, the ball would float in midair forever. Gravity keeps changing its velocity smoothly from upward, through zero, into downward.
 
-Does gravity turn off at the peak? Of course not. If acceleration were zero at the peak, velocity would stop changing, and the ball would hover in midair forever. Acceleration is what *changes* velocity from +0.1 m/s through 0 to −0.1 m/s.
+### Trap 2: “Negative acceleration always means slowing down”
 
-### Trap 2: “Negative acceleration means slowing down”
+Click **Toss & turn around** again and drag time past 3 seconds to **5.0 seconds**. The puck is now moving backward (negative velocity), and acceleration is also pulling backward (negative acceleration). Because both push the same way, the puck is **speeding up** in reverse!
 
-Look again at **Toss & reverse**, but now scrub past *t* = 3.0 s to *t* = 5.0 s. At *t* = 5.0 s, acceleration is still −2.0 m/s², and velocity is −4.0 m/s. One second later, velocity is −6.0 m/s — the puck is moving **faster** to the left!
+<KeyIdea title="How to tell speeding up from slowing down" tone="secondary">
 
-<KeyIdea title="The sign rule for speeding up vs. slowing down" tone="secondary">
+Do not look at the sign of acceleration by itself. Compare the direction of velocity and acceleration:
 
-Never judge speeding up or slowing down from the sign of *a* alone. Compare the signs of *v* and *a*:
-
-- **Same sign** (*v* and *a* both positive, or both negative): **speeding up**.
-- **Opposite signs** (one positive, one negative): **slowing down**.
+- **Same direction** (both forward, or both backward): **speeding up**.
+- **Opposite directions** (one forward, one backward): **slowing down**.
 
 </KeyIdea>
 
 </Section>
 
-<Section title="4. Where x = v₀t + ½at² actually comes from">
+<Section title="4. Why doubling your speed quadruples stopping distance">
 
-Many students memorize *x*(*t*) = *v*₀*t* + ½*at*² as an opaque rule. From first principles, it is just the **area of two elementary shapes** under the velocity-time graph.
+Here is where first-principles physics immediately helps you make better real-world decisions.
 
-When velocity is constant at *v*₀, displacement over time *t* is simply velocity × time = *v*₀*t* — the area of a **rectangle**. When velocity also grows steadily by *at* because of constant acceleration *a*, a **right triangle** of base *t* and height *at* sits on top of that rectangle. The area of a triangle is ½ × base × height = ½(*t*)(*at*) = ½*at*².
+How far does something travel when its speed is changing steadily? Look at the speed graph below:
+- The bottom **rectangle** is the distance you would cover if you just cruised at your starting speed (**starting speed × time**).
+- The **triangle** sitting on top is the extra distance from speeding up (**half of the added speed × time**).
 
-Drag the time slider below to see the rectangle and triangle grow together:
+Drag the time slider to watch both shapes grow and add up to the total distance:
 
 <InteractiveLab
-  title="Displacement as Area Under v(t)"
-  hint="Drag the time slider to see rectangle + triangle = displacement"
+  title="Building Distance From Two Simple Shapes"
+  hint="Drag the time slider to see cruise distance + speed-up distance"
 >
   <SlopeAreaExplorer />
 </InteractiveLab>
 
 <WorkedExample
-  title="How far does a braking car travel?"
-  problem="A car cruising at 20 m/s (about 45 mph) hits the brakes and decelerates steadily at −4 m/s² until it comes to a complete stop. How long does it take to stop, and how far does it travel while braking?"
+  title="Real-world decision: how far does a braking car travel?"
+  problem="A car cruising at 20 meters per second (about 45 mph) hits the brakes and loses 4 meters per second of speed every second until it stops. How long does it take to stop, and how far does it travel?"
 >
 
-**Step 1 — Find the stopping time.** Acceleration of −4 m/s² removes 4 m/s of velocity every second. To go from <N v={WORKED_BRAKE.v0} suffix=" m/s" /> down to 0 m/s takes:
+**Step 1 — How many seconds to stop?** Losing 4 meters per second each second from <N v={WORKED_BRAKE.v0} suffix=" meters per second" /> takes 20 ÷ 4 = **<N v={WORKED_BRAKE.stopTime} suffix=" seconds" />**.
 
-*t* = (0 − 20) ÷ (−4) = **5 s**.
+**Step 2 — How far does it travel while braking?** While braking smoothly from 20 down to 0, its average speed is right in the middle: **10 meters per second**. Multiply that average speed by 5 seconds: 10 × 5 = **<N v={WORKED_BRAKE.stopDistance} suffix=" meters" />** (about half a football field).
 
-**Step 2 — Find the stopping distance two ways.**
-
-- *By the area of the velocity triangle:* velocity drops linearly from 20 m/s to 0 over 5 s, forming a triangle of base 5 s and height 20 m/s. Its area is ½ × 5 × 20 = **50 m**.
-- *By the kinematic equation:* *x* = *v*₀*t* + ½*at*² = (20)(5) + ½(−4)(5²) = 100 − 50 = **50 m**.
-
-Both methods give the exact same answer: **<N v={WORKED_BRAKE.stopDistance} suffix=" m" />** in **<N v={WORKED_BRAKE.stopTime} suffix=" s" />**. Notice that if you doubled your speed to 40 m/s, stopping time would double to 10 s, and stopping distance would **quadruple** to 200 m because distance scales with *t*².
+**Why this matters on the road:** If you drive **twice as fast** (40 meters per second, about 90 mph) with the same brakes, it takes twice as long to stop (10 seconds) *and* your average speed during braking is twice as high (20 meters per second). Together, 20 × 10 = **200 meters** — **four times the stopping distance**!
 
 </WorkedExample>
 
@@ -111,60 +103,59 @@ Both methods give the exact same answer: **<N v={WORKED_BRAKE.stopDistance} suff
 
 <Section title="5. Check your understanding">
 
-Test the three core ideas from this lesson. Every check gives immediate feedback and counts toward lesson mastery.
+Try these three quick checks to lock in the ideas.
 
 <CheckQuestion
   id="mfp-check-peak"
-  question="You toss a tennis ball straight up into the air. At the exact highest point of its path, what are its velocity and acceleration?"
+  question="You toss a ball straight up into the air. At the exact highest point, what are its speed and its acceleration?"
   choices={[
-    'Velocity is 0 m/s, and acceleration is 0 m/s².',
-    'Velocity is 0 m/s, and acceleration is still downward (about −9.8 m/s²).',
-    'Velocity is still upward, and acceleration is 0 m/s².',
-    'Velocity is downward, and acceleration is upward.',
+    'Speed is 0, and acceleration is 0.',
+    'Speed is 0, and gravity is still accelerating it downward.',
+    'Speed is still upward, and acceleration is 0.',
+    'Speed is downward, and acceleration is upward.',
   ]}
   correctIndex={1}
   wrongHints={{
-    0: 'If acceleration were also 0 at the peak, velocity would stay 0 and the ball would float there forever!',
-    2: 'At the very highest point, the ball is no longer rising — its upward velocity has just reached zero.',
-    3: 'Gravity always pulls downward, so acceleration points downward throughout the entire flight.',
+    0: 'If acceleration were also 0 at the peak, nothing would pull the ball back down — it would hover there!',
+    2: 'At the very top, the ball has finished rising and has not started falling yet, so its speed is momentarily 0.',
+    3: 'Gravity always pulls downward throughout the whole toss.',
   }}
-  explanation="At the peak, the ball's velocity passes through 0 m/s for an instant, but gravity never switches off — acceleration remains downward (~−9.8 m/s²), which immediately pulls the velocity negative."
+  explanation="For one instant at the peak, the ball's speed hits 0 — but gravity never turns off, so acceleration stays downward and immediately starts pulling the ball back down."
 />
 
 <CheckQuestion
   id="mfp-check-signs"
-  question="A subway train has velocity v = −12 m/s and constant acceleration a = −2 m/s². What is the train doing?"
+  question="A subway train is moving backward at −12 meters per second, and its acceleration is also −2 meters per second each second. What is happening?"
   choices={[
-    'Slowing down while moving in the negative direction.',
-    'Speeding up while moving in the negative direction.',
-    'Moving at constant speed in the negative direction.',
-    'Slowing down while moving in the positive direction.',
+    'It is slowing down while moving backward.',
+    'It is speeding up while moving backward.',
+    'It is cruising at a steady speed.',
+    'It is slowing down while moving forward.',
   ]}
   correctIndex={1}
   wrongHints={{
-    0: 'Careful! That is Trap 2. Check the velocity 1 second later: −12 + (−2) = −14 m/s. Its speed increased from 12 to 14 m/s!',
-    2: 'Constant speed requires zero acceleration (a = 0). Here a = −2 m/s².',
-    3: 'The sign of velocity (v = −12 m/s) tells you the direction of motion: negative.',
+    0: 'Check what happens 1 second later: −12 plus −2 equals −14 meters per second. It is moving faster backward!',
+    2: 'Steady speed only happens when acceleration is 0.',
+    3: 'Negative velocity means it is moving in the backward direction.',
   }}
-  explanation="Velocity and acceleration have the same sign (both negative). One second later, v = −14 m/s — its speed grew from 12 m/s to 14 m/s in the negative direction."
+  explanation="Velocity and acceleration point in the same direction (both backward). One second later the train is going −14 meters per second — faster in reverse."
 />
 
 <NumericCheck
   id="mfp-check-calc"
-  question="A maglev train starts from rest (v₀ = 0 m/s) and accelerates steadily at a = 2 m/s² for t = 6 seconds. How many meters does it travel?"
+  question="A train starts from a full stop and gains 2 meters per second of speed every second for 6 seconds. How many meters does it travel?"
   answer={36}
   tolerance={0.1}
-  unit="m"
-  hint="Use the triangle area under v(t) or x = v₀t + ½at². Don't forget the ½!"
-  explanation="Starting from rest, velocity grows from 0 to 2 × 6 = 12 m/s. The area of the velocity triangle is ½ × 6 × 12 = 36 m (equivalently, ½ × 2 × 6² = 36 m)."
+  unit="meters"
+  hint="After 6 seconds its speed reaches 12 meters per second. What is its average speed during those 6 seconds? Multiply average speed by time!"
+  explanation="Its speed climbs smoothly from 0 to 12 meters per second, so its average speed is 6 meters per second. Over 6 seconds, 6 × 6 = 36 meters."
 />
 
-<KeyIdea title="Lesson summary" tone="pass">
+<KeyIdea title="Takeaway" tone="pass">
 
-- **Position *x*(*t*)**, **velocity *v*(*t*)**, and **acceleration *a*(*t*)** form a chain of rates of change.
-- Velocity is the **slope** of *x*(*t*); displacement is the **area** under *v*(*t*).
-- Zero velocity does **not** mean zero acceleration; same signs of *v* and *a* mean speeding up, opposite signs mean slowing down.
-- Under constant acceleration, *x*(*t*) = *v*₀*t* + ½*at*² is just a cruise rectangle plus an acceleration triangle.
+- **Position** is where you are; **velocity** is speed plus direction; **acceleration** is how much velocity changes each second.
+- Pausing for an instant does **not** mean acceleration is zero; same directions mean speeding up, opposite directions mean slowing down.
+- Because stopping time and average braking speed both double when your speed doubles, **stopping distance quadruples**.
 
 </KeyIdea>
 

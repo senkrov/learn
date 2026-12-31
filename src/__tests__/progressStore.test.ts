@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DOMAINS, getAllAvailableLessons } from '../data/curriculum';
+import { DOMAINS, getAllAvailableLessons, getLiveLessons } from '../data/curriculum';
 import {
   PROGRESS_STORAGE_KEY,
   addLearnerProfile,
@@ -51,10 +51,10 @@ describe('Learn progressStore (learn:progress:v1)', () => {
     installMemoryLocalStorage();
   });
 
-  it('exposes the featured course lessons and archived legacy lessons with valid checkpoints', () => {
+  it('exposes the 4 modern courses (36 lessons total) with valid checkpoints', () => {
     const all = getAllAvailableLessons();
-    expect(all.length).toBe(13);
-    expect(DOMAINS.map((d) => d.id)).toEqual(['physics', 'health', 'money', 'time', 'ai']);
+    expect(all.length).toBe(36);
+    expect(DOMAINS.map((d) => d.id)).toEqual(['physics', 'math', 'biology', 'ai']);
     for (const { lesson } of all) {
       expect(DOMAINS.map((d) => d.id)).toContain(lesson.domainId);
       expect(lesson.checkpoints.length).toBeGreaterThanOrEqual(2);
@@ -63,7 +63,7 @@ describe('Learn progressStore (learn:progress:v1)', () => {
   });
 
   it('persists and reloads theme and checkpoint state under learn:progress:v1', () => {
-    const lesson = getAllAvailableLessons()[0].lesson;
+    const lesson = getLiveLessons()[0].lesson;
     let store = createDefaultProgressStore();
     store = setThemePreference(store, 'light');
     store = recordCheckpointAttempt(store, lesson, lesson.checkpoints[0].id, true);
@@ -74,7 +74,7 @@ describe('Learn progressStore (learn:progress:v1)', () => {
   });
 
   it('marks a lesson completed only when all checkpoints are earned and isolates learner profiles', () => {
-    const lesson = getAllAvailableLessons()[0].lesson;
+    const lesson = getLiveLessons()[0].lesson;
     let store = createDefaultProgressStore();
     store = recordLessonVisit(store, lesson.id);
     expect(getLessonMastery(store, lesson).hasStarted).toBe(true);

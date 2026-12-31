@@ -6,20 +6,19 @@
   color-scheme: light;
   --bg: #FAF8F4;
   --surface: #FFFFFF;
-  --surface-subtle: #F1EFE9;
+  --surface-subtle: #F2EFE9;
   --fg: #181715;
   --muted: #646159;
   --border: rgba(24, 23, 21, 0.09);
-  --border-strong: rgba(24, 23, 21, 0.19);
+  --border-strong: rgba(24, 23, 21, 0.18);
 
+  /* Four course accents */
   --accent-physics: #4F46E5;
   --accent-physics-soft: rgba(79, 70, 229, 0.1);
-  --accent-health: #1D4ED8;
-  --accent-health-soft: rgba(29, 78, 216, 0.09);
-  --accent-time: #B45309;
-  --accent-time-soft: rgba(180, 83, 9, 0.1);
-  --accent-money: #15803D;
-  --accent-money-soft: rgba(21, 128, 61, 0.09);
+  --accent-math: #B45309;
+  --accent-math-soft: rgba(180, 83, 9, 0.1);
+  --accent-biology: #15803D;
+  --accent-biology-soft: rgba(21, 128, 61, 0.09);
   --accent-ai: #0F766E;
   --accent-ai-soft: rgba(15, 118, 110, 0.1);
 
@@ -46,23 +45,22 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #121210;
-  --surface: #191917;
-  --surface-subtle: #22221F;
+  --surface: #1A1A17;
+  --surface-subtle: #23231F;
   --fg: #ECEAE4;
-  --muted: #96938A;
+  --muted: #98958C;
   --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.17);
 
+  /* Four course accents */
   --accent-physics: #818CF8;
   --accent-physics-soft: rgba(129, 140, 248, 0.14);
-  --accent-health: #60A5FA;
-  --accent-health-soft: rgba(96, 165, 250, 0.12);
-  --accent-time: #F59E0B;
-  --accent-time-soft: rgba(245, 158, 11, 0.13);
-  --accent-money: #4ADE80;
-  --accent-money-soft: rgba(74, 222, 128, 0.12);
+  --accent-math: #F59E0B;
+  --accent-math-soft: rgba(245, 158, 11, 0.14);
+  --accent-biology: #4ADE80;
+  --accent-biology-soft: rgba(74, 222, 128, 0.13);
   --accent-ai: #2DD4BF;
-  --accent-ai-soft: rgba(45, 212, 191, 0.12);
+  --accent-ai-soft: rgba(45, 212, 191, 0.13);
 
   --accent: var(--accent-physics);
   --accent-soft: var(--accent-physics-soft);
@@ -70,9 +68,9 @@
   --accent-active-soft: var(--accent-physics-soft);
 
   --diagram-secondary: #FB923C;
-  --diagram-secondary-soft: rgba(251, 146, 60, 0.13);
-  --diagram-grid: rgba(255, 255, 255, 0.055);
-  --diagram-axis: #85827A;
+  --diagram-secondary-soft: rgba(251, 146, 60, 0.14);
+  --diagram-grid: rgba(255, 255, 255, 0.075);
+  --diagram-axis: #96938A;
 
   --status-pass: #52B788;
   --status-pass-soft: rgba(82, 183, 136, 0.13);
@@ -120,6 +118,58 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Unified interactive button primitives so clickable controls look consistent everywhere */
+.learn-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background-color: var(--accent-active);
+  color: var(--bg);
+  cursor: pointer;
+  transition: filter 140ms ease, transform 140ms ease, opacity 140ms ease;
+}
+
+.learn-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.learn-btn-primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.learn-btn-primary:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.learn-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0 0.85rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--fg);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.learn-btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-subtle);
+  border-color: color-mix(in srgb, var(--accent-active) 50%, var(--border-strong));
 }
 
 .learn-scrub-number {

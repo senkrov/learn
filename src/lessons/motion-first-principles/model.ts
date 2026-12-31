@@ -20,27 +20,27 @@ export interface MotionPreset {
 export const MOTION_PRESETS: readonly MotionPreset[] = [
   {
     id: 'toss-reverse',
-    label: 'Toss & reverse',
+    label: 'Toss & turn around',
     v0: 6,
     a: -2,
     t: 3,
-    note: 'Starts moving right, pauses at t = 3 s while a = −2 m/s², then speeds up left.',
+    note: 'Starts moving forward, pauses for an instant at 3 seconds, then speeds up backward.',
   },
   {
     id: 'cruise',
-    label: 'Constant cruise',
+    label: 'Steady cruise',
     v0: 4,
     a: 0,
     t: 4,
-    note: 'Zero acceleration: equal 1-second strobe steps and a straight x(t) line.',
+    note: 'Zero acceleration: every second covers the exact same distance.',
   },
   {
     id: 'accelerate',
-    label: 'Accelerate from rest',
+    label: 'Speed up from rest',
     v0: 0,
     a: 1.5,
     t: 4,
-    note: 'Starts at v = 0; each second covers more ground than the last (curved parabola).',
+    note: 'Starts stopped; each second covers more ground than the one before.',
   },
   {
     id: 'brake',
@@ -48,7 +48,7 @@ export const MOTION_PRESETS: readonly MotionPreset[] = [
     v0: 8,
     a: -1.5,
     t: 3.5,
-    note: 'Opposite signs of v and a eat away at speed until the puck stops.',
+    note: 'Acceleration pushes against the motion until the object stops.',
   },
 ];
 
@@ -66,9 +66,9 @@ export const AREA_DEMO = {
 export default defineModel({
   spec: {
     objective:
-      'Explain position, velocity, and acceleration as linked rates of change, interpret x-t and v-t graphs via slope and area, and solve constant-acceleration motion problems from first principles.',
+      'Explain position, velocity (speed plus direction), and acceleration in plain everyday terms, read live motion graphs, and understand why doubling speed quadruples stopping distance.',
     misconception:
-      'An object with zero velocity must have zero acceleration, and negative acceleration always means slowing down.',
+      'An object paused for an instant must have zero acceleration, and negative acceleration always means slowing down.',
   },
   params: {
     v0: {
@@ -78,7 +78,7 @@ export default defineModel({
       step: 0.5,
       decimals: 1,
       suffix: ' m/s',
-      label: 'Initial velocity v₀',
+      label: 'Starting speed & direction',
       tone: 'accent',
     },
     a: {
@@ -87,8 +87,8 @@ export default defineModel({
       max: 3,
       step: 0.5,
       decimals: 1,
-      suffix: ' m/s²',
-      label: 'Acceleration a',
+      suffix: ' m/s each s',
+      label: 'Speed change each second (acceleration)',
       tone: 'secondary',
     },
     t: {
@@ -98,7 +98,7 @@ export default defineModel({
       step: 0.1,
       decimals: 1,
       suffix: ' s',
-      label: 'Time t',
+      label: 'Time elapsed',
       tone: 'fg',
     },
     areaT: {
@@ -108,7 +108,7 @@ export default defineModel({
       step: 0.5,
       decimals: 1,
       suffix: ' s',
-      label: 'Elapsed time t (area explorer)',
+      label: 'Time elapsed (distance builder)',
       tone: 'accent',
     },
   },
@@ -124,12 +124,12 @@ export default defineModel({
         const t = pick(rng, [3, 4, 5, 6]);
         const x = positionAt(0, 0, a, t);
         return {
-          prompt: `A cart starts from rest (v₀ = 0) and accelerates at ${a} m/s² for ${t} seconds. How many meters does it travel?`,
+          prompt: `A train starts from a full stop and adds ${a} meters per second to its speed every second for ${t} seconds. How many meters does it travel?`,
           answer: x,
           tolerance: 0.2,
           decimals: 0,
           suffix: ' m',
-          explain: `Its velocity grows linearly from 0 to ${a * t} m/s. The area of that velocity triangle is ½ × ${t} × ${a * t} = ${fmt(x)} m (same as ½at²).`,
+          explain: `Its speed climbs smoothly from 0 to ${a * t} meters per second, so its average speed is ${(a * t) / 2} meters per second. Multiply by ${t} seconds to get ${fmt(x)} meters.`,
         };
       },
     },
@@ -141,12 +141,12 @@ export default defineModel({
         const v0 = aMag * stopT;
         const dist = positionAt(0, v0, -aMag, stopT);
         return {
-          prompt: `A car moving at ${v0} m/s brakes at −${aMag} m/s² until it stops. How far (in meters) does it travel while stopping?`,
+          prompt: `A car moving at ${v0} meters per second brakes steadily, losing ${aMag} meters per second of speed each second until it stops. How many meters does it travel while stopping?`,
           answer: dist,
           tolerance: 0.5,
           decimals: 0,
           suffix: ' m',
-          explain: `It takes ${v0} ÷ ${aMag} = ${stopT} s to reach 0 m/s. Its average velocity while braking is ${v0 / 2} m/s, so distance = ${v0 / 2} × ${stopT} = ${fmt(dist)} m.`,
+          explain: `It takes ${v0} ÷ ${aMag} = ${stopT} seconds to stop. Its average speed while braking is half of ${v0}, or ${v0 / 2} meters per second, so stopping distance is ${v0 / 2} × ${stopT} = ${fmt(dist)} meters.`,
         };
       },
     },
@@ -158,12 +158,12 @@ export default defineModel({
         const t = pick(rng, [3, 4, 5]);
         const v = velocityAt(v0, a, t);
         return {
-          prompt: `An object starts with velocity ${v0} m/s and has constant acceleration ${a} m/s². What is its velocity (in m/s) after ${t} seconds?`,
+          prompt: `An object starts moving at ${v0} meters per second and its velocity changes by ${a} meters per second every second. What is its velocity after ${t} seconds?`,
           answer: v,
           tolerance: 0.1,
           decimals: 0,
           suffix: ' m/s',
-          explain: `Velocity changes by ${a} m/s every second: v = ${v0} + (${a}) × ${t} = ${fmt(v)} m/s.`,
+          explain: `Add ${a} meters per second for each of the ${t} seconds: ${v0} + (${a} × ${t}) = ${fmt(v)} meters per second.`,
         };
       },
     },

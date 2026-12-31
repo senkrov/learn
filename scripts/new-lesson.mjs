@@ -1,121 +1,199 @@
 #!/usr/bin/env node
-// Scaffold a two-minute lesson: node scripts/new-lesson.mjs <lab-id> <prefix> "<Title>" <health|money|time|ai>
-// Creates src/lessons/<lab-id>/{model.ts,figures.tsx,lesson.mdx} and prints the curriculum line to add.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+/**
+ * Scaffold a new interactive course lesson:
+ *   npm run new-lesson -- <lab-id> <prefix> "<Title>" <physics|math|biology|ai>
+ *
+ * Creates src/lessons/<lab-id>/{<prefix>Math.ts,model.ts,figures.tsx,lesson.mdx}
+ * and src/__tests__/<prefix>Math.test.ts using the plain-language Course Lesson Standard.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
 
-const [labId, prefix, title = 'Untitled lesson', domain = 'health'] = process.argv.slice(2);
-if (!labId || !/^[a-z0-9-]+$/.test(labId) || !prefix || !/^[a-z]{2,3}$/.test(prefix)) {
-  console.error('Usage: npm run new-lesson -- <lab-id> <2-3 letter prefix> "<Title>" <health|money|time|ai>');
+const [, , labId, prefix, title, courseId = 'physics'] = process.argv;
+const VALID = ['physics', 'math', 'biology', 'ai'];
+
+if (!labId || !prefix || !title || !VALID.includes(courseId)) {
+  console.error('Usage: npm run new-lesson -- <lab-id> <prefix> "<Title>" <physics|math|biology|ai>');
   process.exit(1);
 }
-const dir = join(process.cwd(), 'src', 'lessons', labId);
-if (existsSync(dir)) {
-  console.error(`src/lessons/${labId} already exists.`);
+
+const root = process.cwd();
+const dir = path.join(root, 'src', 'lessons', labId);
+if (fs.existsSync(dir)) {
+  console.error(`Lesson folder already exists: ${dir}`);
   process.exit(1);
 }
-mkdirSync(dir, { recursive: true });
 
-writeFileSync(
-  join(dir, 'model.ts'),
-  `import { defineModel, fmt, pick } from '../../kit/model';
-import type { TryResult } from '../../kit/LessonPage';
+fs.mkdirSync(dir, { recursive: true });
 
-/** Replace with the lesson's pure math (and test it in src/__tests__/${labId}Math.test.ts). */
-export function outcome(x: number): number {
-  return x * 2;
+fs.writeFileSync(
+  path.join(dir, `${prefix}Math.ts`),
+  `/** Pure domain math for "${title}". */
+export function computeResult(input: number): number {
+  return input * 2;
 }
+`
+);
 
-export const BASE = { x: 10 } as const;
-export const base = { value: outcome(BASE.x) };
-
-export function tryIt(v: Record<string, number>): TryResult {
-  const value = outcome(v.x);
-  return { answer: fmt(value), meaning: 'TODO: what this number means for you, in one sentence.' };
-}
+fs.writeFileSync(
+  path.join(dir, 'model.ts'),
+  `import { defineModel, pick } from '../../kit/model';
+import { computeResult } from './${prefix}Math';
 
 export default defineModel({
   spec: {
-    objective: 'TODO: what the learner can do afterwards, in one sentence.',
-    misconception: 'TODO: the specific wrong intuition this lesson dislodges.',
+    objective: 'Explain ${title} in plain everyday terms and apply it to real-world decisions.',
+    misconception: 'State the common wrong intuition this lesson clears up.',
   },
   params: {
-    x: { initial: BASE.x, min: 1, max: 50, step: 1, label: 'TODO control label' },
-  },
-  derive: (p) => ({ value: outcome(p.x) }),
-  recall: [1, 2, 3].map((k) => ({
-    id: \`q\${k}\`,
-    make: (rng: () => number) => {
-      const x = pick(rng, [5, 10, 20]);
-      return {
-        prompt: \`TODO question \${k} using x = \${x}?\`,
-        answer: outcome(x),
-        tolerance: 1,
-        explain: \`TODO: worked answer, \${fmt(outcome(x))}.\`,
-      };
+    input: {
+      initial: 5,
+      min: 0,
+      max: 20,
+      step: 1,
+      label: 'Starting value',
+      tone: 'accent',
     },
-  })),
+  },
+  derive: (p) => ({
+    output: computeResult(p.input),
+  }),
+  recall: [
+    {
+      id: 'basic',
+      make: (rng) => {
+        const n = pick(rng, [3, 5, 8, 10]);
+        const ans = computeResult(n);
+        return {
+          prompt: \`Plain-language recall question using ${n}?\`,
+          answer: ans,
+          tolerance: 0.1,
+          explain: \`Plain-language explanation leading to ${ans}.\`,
+        };
+      },
+    },
+    {
+      id: 'followup',
+      make: (rng) => {
+        const n = pick(rng, [4, 6, 9, 12]);
+        const ans = computeResult(n);
+        return {
+          prompt: \`Second everyday recall question using ${n}?\`,
+          answer: ans,
+          tolerance: 0.1,
+          explain: \`Plain-language explanation leading to ${ans}.\`,
+        };
+      },
+    },
+  ],
 });
 `
 );
 
-writeFileSync(
-  join(dir, 'figures.tsx'),
-  `import { DotGrid, Figure, fmt, useDerived, useEstimate } from '../../kit';
+fs.writeFileSync(
+  path.join(dir, 'figures.tsx'),
+  `import React from 'react';
+import { ControlSlider } from '../../kit/course';
+import { useLessonSelect, useParam } from '../../kit/store';
 
-export function MainFigure() {
-  const d = useDerived<{ value: number }>();
-  const guessed = useEstimate('${prefix}-guess') !== undefined;
+export const MainSandbox: React.FC = () => {
+  const input = useParam<number>('input');
+  const output = useLessonSelect((s) => (s.getDerived() as { output: number }).output);
   return (
-    <Figure label={\`Value \${fmt(d.value)}\`} title={guessed ? 'The answer' : 'The setup'} readout={guessed ? [{ label: 'value', value: fmt(d.value) }] : undefined}>
-      <DotGrid total={100} groups={[{ n: guessed ? d.value : 0, tone: 'accent' }]} />
-    </Figure>
+    <div className="space-y-4">
+      <ControlSlider p="input" label="Adjust starting value" tone="accent" showReset />
+      <div className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 font-mono-tabular text-[14px]">
+        Input: <strong>{input}</strong> · Output: <strong>{output}</strong>
+      </div>
+    </div>
   );
-}
+};
 `
 );
 
-writeFileSync(
-  join(dir, 'lesson.mdx'),
-  `import { MainFigure } from './figures';
-import { BASE, base, tryIt } from './model';
+fs.writeFileSync(
+  path.join(dir, 'lesson.mdx'),
+  `import { MainSandbox } from './figures';
 
-<Situation>
-
-A concrete everyday moment, with numbers like <N v={BASE.x} /> written through components.
-
-</Situation>
-
-<Guess id="${prefix}-guess" question="The lesson question, in plain words?" answer={base.value} min={0} max={100} initial={50} label="Your guess">
-
-One or two sentences about what most people guess and why.
-
-</Guess>
-
-<SeeIt figure={<MainFigure />}>
-
-What the picture shows. At <Scrub p="x" /> the answer is <V k="value" />.
-
-</SeeIt>
-
-<Rule>
-
-The one sentence to remember.
-
-</Rule>
-
-<TryIt
-  id="${prefix}-try"
-  inputs={[{ id: 'x', label: 'A question about your own life?', initial: BASE.x, min: 1, max: 1000 }]}
-  result={tryIt}
+<LessonObjectives
+  items={[
+    'Understand ${title} in plain everyday language.',
+    'Use the interactive sandbox to see cause and effect directly.',
+    'Apply this idea to a real-world decision.',
+  ]}
+  prerequisites="None — plain everyday curiosity."
 />
+
+<Section title="1. The core idea in plain language">
+
+Explain the concept from first principles using everyday examples. Never drop unexplained symbols or equations.
+
+<KeyIdea title="Key takeaway">
+
+Summarize the single clearest rule of thumb here.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="2. Play with the live simulation">
+
+<InteractiveLab title="${title} Sandbox" hint="Drag the slider to test how the output changes">
+  <MainSandbox />
+</InteractiveLab>
+
+</Section>
+
+<Section title="3. Real-world example">
+
+<WorkedExample
+  title="Applying this to a real decision"
+  problem="Describe a concrete everyday scenario here."
+>
+
+**Step 1:** Walk through the reasoning in plain English.
+
+**Step 2:** State the clear conclusion and why it matters.
+
+</WorkedExample>
+
+</Section>
+
+<Section title="4. Check your understanding">
+
+<CheckQuestion
+  id="${prefix}-check-1"
+  question="First conceptual check question?"
+  choices={['Option A', 'Option B', 'Option C']}
+  correctIndex={0}
+  explanation="Plain-language explanation of why Option A is right."
+/>
+
+<NumericCheck
+  id="${prefix}-check-2"
+  question="Quick practical number check?"
+  answer={10}
+  tolerance={0.1}
+  unit="units"
+  explanation="Plain-language walkthrough of the answer."
+/>
+
+</Section>
 `
 );
 
-console.log(`Created src/lessons/${labId}/ (model.ts, figures.tsx, lesson.mdx).
+fs.writeFileSync(
+  path.join(root, 'src', '__tests__', `${prefix}Math.test.ts`),
+  `import { describe, expect, it } from 'vitest';
+import { computeResult } from '../lessons/${labId}/${prefix}Math';
 
-Add this line to LABS in src/data/curriculum.ts:
+describe('${prefix}Math', () => {
+  it('computes expected values', () => {
+    expect(computeResult(5)).toBe(10);
+  });
+});
+`
+);
 
-  lesson(NN, '${labId}', '${domain}', '${prefix}', '${labId}', ${JSON.stringify(title)}, 'Question?', 'Rule of thumb.'),
-
-Then run: npm test (guardrails: five slots, ≤120 words, ≤1 control, grade ≤8, no jargon, no typed numbers).`);
+console.log(`Scaffolded live lesson in src/lessons/${labId}/`);
+console.log(`Next: flip its entry in src/data/curriculum.ts to status: 'live', labId: '${labId}', and wire checkpoints '${prefix}-check-1' and '${prefix}-check-2'.`);

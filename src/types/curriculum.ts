@@ -1,24 +1,20 @@
-export type PillarId = 'all' | 'physics' | 'health' | 'money' | 'time' | 'ai';
-export type DomainId = Exclude<PillarId, 'all'>;
+export type CourseId = 'physics' | 'math' | 'biology' | 'ai';
+export type DomainId = CourseId;
+export type PillarId = 'all' | CourseId;
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-/** Folder name under `src/lessons/` holding `model.ts`, `figures.tsx`, and `lesson.mdx`. */
+/** Folder name under `src/lessons/` for live interactive lessons. */
 export type LabId = string;
 
-export type LessonFormat = 'course' | 'legacy';
+export type LessonStatus = 'live' | 'placeholder';
 
 export interface DomainMeta {
-  id: DomainId;
+  id: CourseId;
   title: string;
+  shortTitle: string;
   tagline: string;
   accentVar: string;
   accentSoftVar: string;
-}
-
-export interface UpcomingLessonMeta {
-  number: string;
-  title: string;
-  summary: string;
 }
 
 export interface UnitMeta {
@@ -27,16 +23,15 @@ export interface UnitMeta {
   title: string;
   summary: string;
   lessonIds: string[];
-  upcoming?: UpcomingLessonMeta[];
 }
 
 export interface CourseMeta {
-  id: string;
-  domainId: DomainId;
+  id: CourseId;
+  domainId: CourseId;
   title: string;
-  subtitle: string;
+  tagline: string;
   description: string;
-  audience: string;
+  whyItMatters: string;
   units: UnitMeta[];
 }
 
@@ -50,21 +45,21 @@ export interface Lesson {
   id: string;
   slug: string;
   labId: LabId;
-  domainId: DomainId;
-  /** Course lessons follow the structured Course > Unit > Lesson standard; legacy lessons are the archived two-minute experiments. */
-  format?: LessonFormat;
-  courseId?: string;
-  unitId?: string;
-  unitTitle?: string;
-  courseTitle?: string;
+  domainId: CourseId;
+  status: LessonStatus;
+  courseId: CourseId;
+  courseTitle: string;
+  unitId: string;
+  unitNumber: number;
+  unitTitle: string;
   number: string;
   title: string;
-  /** The guiding question or lesson summary shown on the home page. */
+  /** Plain one-line description shown on Home and Course pages. */
   question: string;
-  /** The key takeaway (also printed on the summary sheet). */
+  /** Plain-language key takeaway (also printed on the summary sheet). */
   pocketRule: string;
-  /** Concrete learning objectives for structured course lessons. */
-  learningObjectives?: string[];
+  /** Concrete learning objectives for this lesson. */
+  learningObjectives: string[];
   estimatedMinutes: number;
   checkpoints: LabCheckpointMeta[];
 }
