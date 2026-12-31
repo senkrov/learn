@@ -66,12 +66,12 @@ npm run build        # Production static bundle -> dist/
 Production deploys automatically from `master` via `.github/workflows/deploy.yml`, which runs typecheck, tests, build, remote D1 migrations (`wrangler d1 migrations apply learn-db --remote`), and `wrangler deploy`.
 
 ### Transactional Email (Cloudflare Email Service)
-Account emails (email verification, password reset, and a "your password was changed" notice) are sent through Cloudflare Email Service from "Learn <bot@senkrov.com>", with Reply-To bot@senkrov.com. The apex domain senkrov.com is onboarded for **sending only**. Its sending records live on cf-bounce.senkrov.com and cf-bounce._domainkey.senkrov.com. Do **not** enable Cloudflare Email Routing on the apex: that would replace the Google MX records that deliver nev@senkrov.com.
+Account emails (email verification, password reset, and a "your password was changed" notice) are sent through Cloudflare Email Service from "Learn <accounts@senkrov.com>", with Reply-To support@senkrov.com. The apex domain senkrov.com is onboarded for **sending only**. Its sending records live on cf-bounce.senkrov.com and cf-bounce._domainkey.senkrov.com. Do **not** enable Cloudflare Email Routing on the apex: that would replace the Google MX records that deliver nev@senkrov.com.
 
 Configuration lives in wrangler.jsonc:
 
-    "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["bot@senkrov.com"] }],
-    "vars": { "EMAIL_FROM": "Learn <bot@senkrov.com>", "EMAIL_REPLY_TO": "bot@senkrov.com" }
+    "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["accounts@senkrov.com"] }],
+    "vars": { "EMAIL_FROM": "Learn <accounts@senkrov.com>", "EMAIL_REPLY_TO": "support@senkrov.com" }
 
 Without the binding, links are printed to the console in local dev, and on production the email features stay hidden.
 

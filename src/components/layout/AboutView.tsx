@@ -97,10 +97,10 @@ export function AboutView({ onSelectCourse, onStartLiveLesson }: AboutViewProps)
           <p className="m-0">
             Questions, feedback, or help with your account? Email{' '}
             <a
-              href="mailto:bot@senkrov.com"
+              href="mailto:support@senkrov.com"
               className="learn-focus underline underline-offset-2 hover:text-[var(--accent)]"
             >
-              bot@senkrov.com
+              support@senkrov.com
             </a>
             .
           </p>

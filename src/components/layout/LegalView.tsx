@@ -94,8 +94,8 @@ function LegalContent({ kind }: { kind: LegalKind }) {
             {kind === 'privacy'
               ? 'For questions about your information or a privacy request, email us at '
               : 'For questions about these terms, email us at '}
-            <a href="mailto:bot@senkrov.com" className="learn-focus underline underline-offset-2 hover:text-[var(--fg)]">
-              bot@senkrov.com
+            <a href="mailto:support@senkrov.com" className="learn-focus underline underline-offset-2 hover:text-[var(--fg)]">
+              support@senkrov.com
             </a>
             .
           </p>

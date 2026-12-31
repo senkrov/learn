@@ -84,7 +84,7 @@ export const LEGAL_DOCUMENTS: Record<LegalKind, LegalDocument> = {
       {
         heading: 'Children',
         paragraphs: [
-          'Learn is intended for adults and bright young learners. Children under 13 should use the site only with a parent or guardian. We do not knowingly collect personal information from children under 13 without consent from a parent or guardian. If you believe a child has given us personal information without that consent, please email bot@senkrov.com and we will delete it.',
+          'Learn is intended for adults and bright young learners. Children under 13 should use the site only with a parent or guardian. We do not knowingly collect personal information from children under 13 without consent from a parent or guardian. If you believe a child has given us personal information without that consent, please email support@senkrov.com and we will delete it.',
         ],
       },
       {

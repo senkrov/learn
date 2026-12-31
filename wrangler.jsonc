@@ -25,11 +25,11 @@
     }
   ],
   // Transactional account email via Cloudflare Email Service.
-  // senkrov.com (apex) is onboarded for sending; mail goes out as Learn <bot@senkrov.com>.
-  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["bot@senkrov.com"] }],
+  // senkrov.com (apex) is onboarded for sending; mail goes out as Learn <accounts@senkrov.com>, with Reply-To support@senkrov.com.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["accounts@senkrov.com"] }],
   "vars": {
-    "EMAIL_FROM": "Learn <bot@senkrov.com>",
-    "EMAIL_REPLY_TO": "bot@senkrov.com"
+    "EMAIL_FROM": "Learn <accounts@senkrov.com>",
+    "EMAIL_REPLY_TO": "support@senkrov.com"
   },
   "routes": [
     {

@@ -37,10 +37,10 @@ export function Footer({ onNavigateAbout, onNavigateProfile }: FooterProps) {
             className="learn-focus hover:text-[var(--fg)] transition-colors"
           />
           <a
-            href="mailto:bot@senkrov.com"
+            href="mailto:support@senkrov.com"
             className="learn-focus hover:text-[var(--fg)] transition-colors"
           >
-            bot@senkrov.com
+            support@senkrov.com
           </a>
         </nav>
       </div>
