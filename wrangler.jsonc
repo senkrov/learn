@@ -1,5 +1,6 @@
 {
   "name": "learn",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-16",
   "workers_dev": false,
   "preview_urls": false,
@@ -10,9 +11,21 @@
   },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "single-page-application"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-db",
+      // Placeholder ID for local wrangler dev / miniflare only.
+      // Before deploying to Cloudflare, run `wrangler d1 create learn-db` and replace this ID.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
   "routes": [
     {
       "pattern": "learn.senkrov.com",

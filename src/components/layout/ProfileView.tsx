@@ -14,6 +14,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { COURSES, getAllAvailableLessons, getDomainById } from '../../data/curriculum';
+import { useAuth } from '../../lib/authContext';
 import { useProgress } from '../../lib/progressContext';
 import { getLessonMastery } from '../../lib/progressStore';
 import { getDisplayStreak, getLevelInfo, getMasteryBadges } from '../../lib/xp';
@@ -49,6 +50,13 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState(activeLearner.name);
   const [confirmReset, setConfirmReset] = useState(false);
+  const { user, apiAvailable, syncState, signIn, signUp, signOut } = useAuth();
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -166,6 +174,194 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
           </div>
         ) : null}
       </header>
+
+      {/* Account & progress sync */}
+      <section id="account" className="border-t border-[var(--border)] py-10 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 sm:gap-8">
+        <div>
+          <h2 className="font-serif-editorial text-[1.35rem] font-medium text-[var(--fg)]">Account</h2>
+          <p className="text-[13.5px] text-[var(--muted)] mt-1 m-0">
+            {user ? 'Progress synced' : 'Optional sync'}
+          </p>
+        </div>
+
+        <div className="max-w-[460px]">
+          {user ? (
+            <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-5">
+              <div className="text-[12.5px] text-[var(--muted)]">Signed in as</div>
+              <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] mt-0.5">
+                {user.displayName}
+              </div>
+              <div className="text-[13.5px] text-[var(--muted)] mt-0.5">{user.email}</div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+                <span className="text-[12.5px] text-[var(--muted)]">
+                  {syncState === 'syncing'
+                    ? 'Saving progress...'
+                    : syncState === 'offline'
+                      ? 'Offline — saved locally on this device'
+                      : 'Experience Points and lessons are synced'}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    setAuthMessage({ kind: 'ok', text: 'Signed out. You are back in guest mode.' });
+                  }}
+                  className="learn-focus min-h-[36px] px-3.5 rounded-full border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] text-[13px] font-medium text-[var(--fg)] cursor-pointer transition-colors"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[14.5px] leading-[1.6] text-[var(--muted)] mt-0 mb-4">
+                Guest mode is always the default — your progress is saved in this browser. Sign in or create an account to back up your Experience Points and keep them across devices. Your current progress will merge in automatically.
+              </p>
+
+              <div className="inline-flex rounded-full border border-[var(--border-strong)] p-0.5 mb-4" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'signin'}
+                  onClick={() => {
+                    setAuthMode('signin');
+                    setAuthMessage(null);
+                  }}
+                  className={`learn-focus px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
+                    authMode === 'signin'
+                      ? 'bg-[var(--accent-active)] text-[var(--bg)]'
+                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'signup'}
+                  onClick={() => {
+                    setAuthMode('signup');
+                    setAuthMessage(null);
+                  }}
+                  className={`learn-focus px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
+                    authMode === 'signup'
+                      ? 'bg-[var(--accent-active)] text-[var(--bg)]'
+                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
+                  }`}
+                >
+                  Create account
+                </button>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setAuthBusy(true);
+                  setAuthMessage(null);
+                  const res =
+                    authMode === 'signup'
+                      ? await signUp(authEmail, authPassword, authName)
+                      : await signIn(authEmail, authPassword);
+                  setAuthBusy(false);
+                  if (res.ok) {
+                    setAuthPassword('');
+                    setAuthMessage({
+                      kind: 'ok',
+                      text:
+                        authMode === 'signup'
+                          ? 'Account created and your local progress is synced.'
+                          : 'Welcome back — your progress is synced.',
+                    });
+                  } else {
+                    setAuthMessage({ kind: 'err', text: res.error });
+                  }
+                }}
+                className="space-y-3"
+              >
+                {authMode === 'signup' ? (
+                  <div>
+                    <label htmlFor="auth-name" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                      Display name
+                    </label>
+                    <input
+                      id="auth-name"
+                      type="text"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder={activeLearner.name}
+                      className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                    />
+                  </div>
+                ) : null}
+
+                <div>
+                  <label htmlFor="auth-email" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                    Email
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="auth-password" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                    Password
+                  </label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                  />
+                </div>
+
+                <div className="pt-1 flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={authBusy}
+                    className="learn-focus min-h-[42px] px-5 rounded-full text-[14px] font-medium cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-60"
+                    style={{ backgroundColor: 'var(--accent-active)', color: 'var(--bg)' }}
+                  >
+                    {authBusy
+                      ? 'Please wait...'
+                      : authMode === 'signup'
+                        ? 'Create account & sync'
+                        : 'Sign in'}
+                  </button>
+                  {!apiAvailable ? (
+                    <span className="text-[12.5px] text-[var(--muted)]">
+                      Guest mode active (local static preview)
+                    </span>
+                  ) : null}
+                </div>
+              </form>
+
+              {authMessage ? (
+                <p
+                  role="status"
+                  className={`mt-3 text-[13.5px] m-0 ${
+                    authMessage.kind === 'err' ? 'text-[var(--status-fail)]' : 'text-[var(--status-pass)]'
+                  }`}
+                >
+                  {authMessage.text}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Focus mode preference */}
       <section className="border-t border-[var(--border)] py-10 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 sm:gap-8">

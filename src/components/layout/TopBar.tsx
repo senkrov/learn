@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Play, Settings2 } from 'lucide-react';
 import { COURSES, getAllAvailableLessons, getDomainById } from '../../data/curriculum';
+import { useAuth } from '../../lib/authContext';
 import { useProgress } from '../../lib/progressContext';
 import { getDisplayStreak, getLevelInfo } from '../../lib/xp';
 import type { AppRoute } from '../../lib/router';
@@ -31,6 +32,7 @@ export function TopBar({
   onNavigateProfile,
 }: TopBarProps) {
   const { activeLearner, learnersList, switchLearner } = useProgress();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -135,7 +137,7 @@ export function TopBar({
                 className="fixed left-4 right-4 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[340px] rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_16px_48px_rgba(0,0,0,0.18)] overflow-hidden"
               >
                 <div className="px-4 pt-4 pb-3">
-                  <div className="text-[12px] text-[var(--muted)]">Learning as</div>
+                  <div className="text-[12px] text-[var(--muted)]">{user ? `Signed in · ${user.email}` : 'Guest mode'}</div>
                   <div className="flex items-baseline justify-between gap-2 mt-0.5">
                     <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] leading-tight truncate">
                       {activeLearner.name}
@@ -253,7 +255,7 @@ export function TopBar({
                     className="learn-focus w-full text-left min-h-[40px] px-2.5 rounded-lg flex items-center gap-2 text-[14px] text-[var(--muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] cursor-pointer transition-colors"
                   >
                     <Settings2 className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
-                    Profile &amp; progress
+                    {user ? 'Profile & progress' : 'Profile, progress & sign in'}
                   </button>
                 </div>
               </div>

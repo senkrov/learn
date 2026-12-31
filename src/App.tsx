@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { getDomainById, getLessonContextBySlug, type LessonContext } from './data/curriculum';
+import { AuthProvider } from './lib/authContext';
 import { ProgressProvider } from './lib/progressContext';
 import { useHashRoute } from './lib/router';
 import { TopBar } from './components/layout/TopBar';
@@ -152,7 +153,9 @@ function LearnShell() {
 export default function App() {
   return (
     <ProgressProvider>
-      <LearnShell />
+      <AuthProvider>
+        <LearnShell />
+      </AuthProvider>
     </ProgressProvider>
   );
 }
