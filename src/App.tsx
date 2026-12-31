@@ -9,6 +9,7 @@ import { HomeLabsView } from './components/layout/HomeLabsView';
 import { CourseView } from './components/layout/CourseView';
 import { AboutView } from './components/layout/AboutView';
 import { ProfileView } from './components/layout/ProfileView';
+import { ResetPasswordView, VerifyEmailView } from './components/layout/AuthActionViews';
 import { XpToast } from './components/ui/XpToast';
 import { MasterySummarySheet } from './components/layout/MasterySummarySheet';
 import { LessonPage, mdxComponents } from './kit';
@@ -126,6 +127,18 @@ function LearnShell() {
             <ProfileView
               onSelectCourse={navigateToCourse}
               onSelectLesson={navigateToLesson}
+            />
+          ) : route.kind === 'verify-email' ? (
+            <VerifyEmailView
+              token={route.token}
+              onNavigateProfile={navigateToProfile}
+              onNavigateHome={navigateHome}
+            />
+          ) : route.kind === 'reset-password' ? (
+            <ResetPasswordView
+              token={route.token}
+              onNavigateProfile={navigateToProfile}
+              onNavigateHome={navigateHome}
             />
           ) : (
             <HomeLabsView

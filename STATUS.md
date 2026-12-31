@@ -1,11 +1,10 @@
 # STATUS.md — Learn (`learn.senkrov.com`)
 
-- **Current milestone:** Built the full site shell around the 4 modern courses (**Physics**, **Basic Math**, **Biology**, **AI**) — 12 units / 36 lessons, simplified top bar, XP/levels/gentle streaks/unit badges, Profile & Progress page (`#/profile`), calm footer, ADHD-friendly Focus Mode for lessons, and local-only learner accounts (Cloudflare Worker API + local D1).
-- **Live lessons:** 1 (`Physics · Lesson 1.1: Position, Speed, and Acceleration`).
-- **Placeholder lessons:** 35 structured template previews across all 4 courses (with Focus Mode and honest "Mark as previewed" tracking), ready to author one by one via `npm run new-lesson`.
-- **Accounts & sync:** Implemented locally with `worker/index.ts`, `worker/api.ts`, `worker/crypto.ts`, and `migrations/0001_init.sql`. Verified end to end against local D1 via `wrangler dev --local` on `http://127.0.0.1:8788`. Guest mode remains the default and static-only `npm run dev` on `http://127.0.0.1:5173` continues working seamlessly.
-- **Remote Cloudflare steps still needed before going live:**
-  1. Run `npx wrangler d1 create learn-db` and update `database_id` in `wrangler.jsonc`.
-  2. Run `npx wrangler d1 migrations apply learn-db --remote`.
-  3. Update CI/deploy workflow (if using GitHub Actions) to apply D1 migrations before `wrangler deploy`.
-- **Next steps:** Author additional live interactive lessons across Physics, Basic Math, Biology, and AI; optionally add Google Sign-In or email magic links on top of `auth_identities`.
+- **Current milestone:** Complete learner accounts (rate limiting, email verification, password reset, Cloudflare Email Service abstraction, Google OIDC/PKCE groundwork, and account settings) plus live deployment to `learn.senkrov.com` with Cloudflare D1.
+- **Live lessons:** 3 (Physics Unit 1 complete: Lessons 1.1 Position, Speed & Acceleration; 1.2 Gravity & Falling Things; 1.3 Momentum & Why Crashes Hurt — each with Standard, Simpler, and Game world explanations and progressing animated visuals).
+- **Placeholder lessons:** 33 structured template previews across all 4 courses (with Focus Mode and honest "Mark as previewed" tracking), ready to author one by one via `npm run new-lesson`.
+- **Accounts & sync:** Implemented with `worker/index.ts`, `worker/api.ts`, `worker/crypto.ts`, `worker/email.ts`, `worker/rateLimit.ts`, and D1 migrations `0001_init.sql` + `0002_auth_hardening.sql`. Includes D1-backed IP/email rate limiting, single-use hashed verification and password-reset tokens (invalidating all prior sessions), Cloudflare Email Service (`send_email` binding) with dev console fallback and graceful degradation when unconfigured, Google OIDC + PKCE sign-in (auto-enabled when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` secrets are set), and profile account settings (change password, sign out everywhere, delete account).
+- **Optional owner setup to enable email & Google sign-in:**
+  - **Email (Cloudflare Email Service):** Onboard `learn.senkrov.com` (or `senkrov.com`) via `npx wrangler email sending enable learn.senkrov.com`, uncomment `send_email` in `wrangler.jsonc`, and set `EMAIL_FROM` (e.g. `noreply@learn.senkrov.com`).
+  - **Google Sign-In:** Create an OAuth Web Client in Google Cloud Console with redirect URI `https://learn.senkrov.com/api/auth/google/callback`, then run `npx wrangler secret put GOOGLE_CLIENT_ID` and `npx wrangler secret put GOOGLE_CLIENT_SECRET`.
+- **Next steps:** Author additional live interactive lessons across Physics Unit 2+, Basic Math, Biology, and AI; explore the interactive AI learning companion on an experimental branch.

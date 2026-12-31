@@ -61,11 +61,21 @@ npm test             # Vitest (XP math, Worker auth/progress API, catalog guardr
 npm run build        # Production static bundle -> dist/
 ```
 
-## Remote Deployment Setup (One-Time, When Ready to Go Live)
+## Production Deployment & Optional Auth Integrations
 
-Local dev uses a placeholder D1 `database_id` in `wrangler.jsonc`. Before deploying accounts to production:
-1. Create the real D1 database: `npx wrangler d1 create learn-db`
-2. Replace the placeholder `database_id` in `wrangler.jsonc` with the returned UUID.
-3. Apply migrations to the remote database: `npx wrangler d1 migrations apply learn-db --remote`
-4. Deploy with `npx wrangler deploy` (or update the GitHub Actions deploy workflow to run remote D1 migrations before `wrangler deploy`).
-5. *(Optional later)* To add Google Sign-In or email magic links, add OAuth client/email provider secrets via `wrangler secret put` and wire new handlers onto the existing `auth_identities` table.
+Production deploys automatically from `master` via `.github/workflows/deploy.yml`, which runs typecheck, tests, build, remote D1 migrations (`wrangler d1 migrations apply learn-db --remote`), and `wrangler deploy`.
+
+### Enabling Transactional Email (Cloudflare Email Service)
+Verification and password-reset links degrade gracefully (stay hidden) until email sending is configured:
+1. Onboard your domain: `npx wrangler email sending enable learn.senkrov.com` (or in Cloudflare Dashboard: **Compute & AI → Email Service → Email Sending → Onboard Domain**).
+2. Add the `send_email` binding in `wrangler.jsonc`: `"send_email": [{ "name": "EMAIL" }]` and set `EMAIL_FROM` (e.g. `noreply@learn.senkrov.com`) in `vars` or via `npx wrangler secret put EMAIL_FROM`.
+3. Redeploy.
+
+### Enabling Google Sign-In
+The "Continue with Google" button stays hidden until credentials are configured:
+1. In Google Cloud Console (**APIs & Services → Credentials → Create Credentials → OAuth client ID → Web application**), add Authorized redirect URI: `https://learn.senkrov.com/api/auth/google/callback`.
+2. Set Worker secrets:
+   ```bash
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   ```

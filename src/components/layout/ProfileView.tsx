@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
   Check,
+  ChevronDown,
   Download,
   Flame,
   Lock,
+  Mail,
   Play,
   Plus,
   Printer,
@@ -52,13 +54,62 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState(activeLearner.name);
   const [confirmReset, setConfirmReset] = useState(false);
-  const { user, apiAvailable, syncState, signIn, signUp, signOut } = useAuth();
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const {
+    user,
+    capabilities,
+    apiAvailable,
+    syncState,
+    signIn,
+    signUp,
+    signOut,
+    signOutAll,
+    resendVerification,
+    requestPasswordReset,
+    changePassword,
+    deleteAccount,
+  } = useAuth();
+  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  // Calm account settings state (collapsed by default)
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  const [confirmSignOutAll, setConfirmSignOutAll] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash;
+    const qIdx = hash.indexOf('?');
+    if (qIdx === -1) return;
+    const params = new URLSearchParams(hash.slice(qIdx + 1));
+    if (params.get('google') === 'ok') {
+      setAuthMessage({ kind: 'ok', text: 'Signed in with Google — your progress is synced.' });
+    } else {
+      const err = params.get('authError');
+      if (err) {
+        const errorLabels: Record<string, string> = {
+          google_unavailable: 'Google sign-in is not set up on this server yet.',
+          google_cancelled: 'Google sign-in was cancelled.',
+          google_expired: 'Google sign-in expired. Please try again.',
+          google_unverified_email: 'Your Google account email must be verified before signing in.',
+          google_failed: 'Could not complete Google sign-in. Please try again.',
+        };
+        setAuthMessage({ kind: 'err', text: errorLabels[err] ?? 'Sign-in could not be completed.' });
+      }
+    }
+  }, []);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -187,169 +238,533 @@ export function ProfileView({ onSelectCourse, onSelectLesson }: ProfileViewProps
           </p>
         </div>
 
-        <div className="max-w-[460px]">
+        <div className="max-w-[460px] space-y-4">
           {user ? (
-            <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-5">
-              <div className="text-[12.5px] text-[var(--muted)]">Signed in as</div>
-              <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] mt-0.5">
-                {user.displayName}
+            <>
+              <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-[12.5px] text-[var(--muted)]">Signed in as</div>
+                    <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] mt-0.5">
+                      {user.displayName}
+                    </div>
+                    <div className="text-[13.5px] text-[var(--muted)] mt-0.5">{user.email}</div>
+                  </div>
+                  {user.emailVerified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11.5px] text-[var(--muted)]">
+                      <Check className="w-3 h-3 text-[var(--status-pass)]" strokeWidth={2.2} />
+                      Verified
+                    </span>
+                  ) : null}
+                </div>
+
+                {capabilities.emailConfigured && !user.emailVerified ? (
+                  <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[13px] text-[var(--fg)]/85">
+                      <Mail className="w-4 h-4 shrink-0 text-[var(--muted)]" strokeWidth={1.8} />
+                      <span>Verify your email so you can recover your account later.</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={verifyBusy}
+                      onClick={async () => {
+                        setVerifyBusy(true);
+                        setAuthMessage(null);
+                        const res = await resendVerification();
+                        setVerifyBusy(false);
+                        setAuthMessage(
+                          res.ok
+                            ? { kind: 'ok', text: res.message ?? 'Verification link sent.' }
+                            : { kind: 'err', text: res.error }
+                        );
+                      }}
+                      className="learn-focus min-h-[32px] px-3 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--bg)] text-[12.5px] font-medium text-[var(--fg)] cursor-pointer disabled:opacity-60"
+                    >
+                      {verifyBusy ? 'Sending...' : 'Send link'}
+                    </button>
+                  </div>
+                ) : null}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+                  <span className="text-[12.5px] text-[var(--muted)]">
+                    {syncState === 'syncing'
+                      ? 'Saving progress...'
+                      : syncState === 'offline'
+                        ? 'Offline — saved locally on this device'
+                        : 'Experience Points and lessons are synced'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await signOut();
+                      setSettingsOpen(false);
+                      setAuthMessage({ kind: 'ok', text: 'Signed out. You are back in guest mode.' });
+                    }}
+                    className="learn-focus min-h-[36px] px-3.5 rounded-full border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] text-[13px] font-medium text-[var(--fg)] cursor-pointer transition-colors"
+                  >
+                    Sign out
+                  </button>
+                </div>
               </div>
-              <div className="text-[13.5px] text-[var(--muted)] mt-0.5">{user.email}</div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
-                <span className="text-[12.5px] text-[var(--muted)]">
-                  {syncState === 'syncing'
-                    ? 'Saving progress...'
-                    : syncState === 'offline'
-                      ? 'Offline — saved locally on this device'
-                      : 'Experience Points and lessons are synced'}
-                </span>
+
+              {authMessage ? (
+                <p
+                  role="status"
+                  className={`text-[13.5px] m-0 ${
+                    authMessage.kind === 'err' ? 'text-[var(--status-fail)]' : 'text-[var(--status-pass)]'
+                  }`}
+                >
+                  {authMessage.text}
+                </p>
+              ) : null}
+
+              {/* Calm collapsible account settings */}
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/60">
                 <button
                   type="button"
-                  onClick={async () => {
-                    await signOut();
-                    setAuthMessage({ kind: 'ok', text: 'Signed out. You are back in guest mode.' });
+                  aria-expanded={settingsOpen}
+                  onClick={() => {
+                    setSettingsOpen((v) => !v);
+                    setSettingsMessage(null);
                   }}
-                  className="learn-focus min-h-[36px] px-3.5 rounded-full border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] text-[13px] font-medium text-[var(--fg)] cursor-pointer transition-colors"
+                  className="learn-focus w-full flex items-center justify-between gap-3 px-4 py-3 text-left text-[13.5px] font-medium text-[var(--fg)] cursor-pointer"
                 >
-                  Sign out
+                  <span>Account settings</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[var(--muted)] transition-transform ${settingsOpen ? 'rotate-180' : ''}`}
+                    strokeWidth={1.9}
+                  />
                 </button>
+
+                {settingsOpen ? (
+                  <div className="px-4 pb-5 pt-2 border-t border-[var(--border)] space-y-6">
+                    {/* Change / set password */}
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setPwBusy(true);
+                        setSettingsMessage(null);
+                        const res = await changePassword(currentPw, newPw);
+                        setPwBusy(false);
+                        if (res.ok) {
+                          setCurrentPw('');
+                          setNewPw('');
+                          setSettingsMessage({
+                            kind: 'ok',
+                            text: res.message ?? 'Password updated.',
+                          });
+                        } else {
+                          setSettingsMessage({ kind: 'err', text: res.error });
+                        }
+                      }}
+                      className="space-y-2.5"
+                    >
+                      <div className="text-[13.5px] font-medium text-[var(--fg)]">
+                        {user.hasPassword ? 'Change password' : 'Set a password'}
+                      </div>
+                      {user.hasPassword ? (
+                        <input
+                          type="password"
+                          required
+                          autoComplete="current-password"
+                          value={currentPw}
+                          onChange={(e) => setCurrentPw(e.target.value)}
+                          placeholder="Current password"
+                          aria-label="Current password"
+                          className="learn-focus w-full min-h-[40px] px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[14px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                        />
+                      ) : null}
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        value={newPw}
+                        onChange={(e) => setNewPw(e.target.value)}
+                        placeholder="New password (at least 8 characters)"
+                        aria-label="New password"
+                        className="learn-focus w-full min-h-[40px] px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[14px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={pwBusy}
+                        className="learn-focus min-h-[36px] px-4 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[13px] font-medium text-[var(--fg)] cursor-pointer disabled:opacity-60"
+                      >
+                        {pwBusy ? 'Updating...' : 'Update password'}
+                      </button>
+                    </form>
+
+                    {/* Sign out everywhere */}
+                    <div className="pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-[13.5px] font-medium text-[var(--fg)]">Sign out everywhere</div>
+                        <p className="text-[12.5px] text-[var(--muted)] mt-0.5 m-0">
+                          Ends your session on this and every other device.
+                        </p>
+                      </div>
+                      {confirmSignOutAll ? (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await signOutAll();
+                              setConfirmSignOutAll(false);
+                              if (res.ok) {
+                                setSettingsOpen(false);
+                                setAuthMessage({ kind: 'ok', text: 'Signed out on all devices.' });
+                              } else {
+                                setSettingsMessage({ kind: 'err', text: res.error });
+                              }
+                            }}
+                            className="learn-focus min-h-[34px] px-3.5 rounded-full bg-[var(--fg)] text-[var(--bg)] text-[12.5px] font-medium cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmSignOutAll(false)}
+                            className="learn-focus min-h-[34px] px-2 text-[12.5px] text-[var(--muted)] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmSignOutAll(true)}
+                          className="learn-focus min-h-[34px] px-3.5 rounded-full border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] text-[12.5px] font-medium text-[var(--fg)] cursor-pointer"
+                        >
+                          Sign out all
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Delete account */}
+                    <div className="pt-4 border-t border-[var(--border)]">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="text-[13.5px] font-medium text-[var(--fg)]">Delete account</div>
+                          <p className="text-[12.5px] text-[var(--muted)] mt-0.5 m-0">
+                            Permanently removes your synced account and cloud progress.
+                          </p>
+                        </div>
+                        {!deleteOpen ? (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteOpen(true)}
+                            className="learn-focus min-h-[34px] px-3.5 rounded-full border border-[var(--border-strong)] text-[12.5px] font-medium text-[var(--status-fail)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                          >
+                            Delete account
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {deleteOpen ? (
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            setDeleteBusy(true);
+                            setSettingsMessage(null);
+                            const res = await deleteAccount(deleteConfirmText.trim(), deletePassword);
+                            setDeleteBusy(false);
+                            if (res.ok) {
+                              setDeleteOpen(false);
+                              setDeleteConfirmText('');
+                              setDeletePassword('');
+                              setSettingsOpen(false);
+                              setAuthMessage({
+                                kind: 'ok',
+                                text: 'Your account has been deleted. You can still learn in guest mode.',
+                              });
+                            } else {
+                              setSettingsMessage({ kind: 'err', text: res.error });
+                            }
+                          }}
+                          className="mt-3 space-y-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-3.5"
+                        >
+                          <p className="text-[12.5px] text-[var(--muted)] m-0">
+                            Type <strong className="text-[var(--fg)]">DELETE</strong> to confirm. This cannot be undone.
+                          </p>
+                          <input
+                            type="text"
+                            required
+                            value={deleteConfirmText}
+                            onChange={(e) => setDeleteConfirmText(e.target.value)}
+                            placeholder="Type DELETE"
+                            aria-label="Type DELETE to confirm"
+                            className="learn-focus w-full min-h-[38px] px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[13.5px] text-[var(--fg)]"
+                          />
+                          {user.hasPassword ? (
+                            <input
+                              type="password"
+                              required
+                              autoComplete="current-password"
+                              value={deletePassword}
+                              onChange={(e) => setDeletePassword(e.target.value)}
+                              placeholder="Enter your password"
+                              aria-label="Confirm password to delete account"
+                              className="learn-focus w-full min-h-[38px] px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[13.5px] text-[var(--fg)]"
+                            />
+                          ) : null}
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="submit"
+                              disabled={deleteBusy || deleteConfirmText.trim() !== 'DELETE'}
+                              className="learn-focus min-h-[36px] px-4 rounded-full bg-[var(--status-fail)] text-white text-[13px] font-medium cursor-pointer disabled:opacity-50"
+                            >
+                              {deleteBusy ? 'Deleting...' : 'Permanently delete'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteOpen(false);
+                                setDeleteConfirmText('');
+                                setDeletePassword('');
+                              }}
+                              className="learn-focus min-h-[36px] px-2.5 text-[13px] text-[var(--muted)] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      ) : null}
+                    </div>
+
+                    {settingsMessage ? (
+                      <p
+                        role="status"
+                        className={`text-[13px] m-0 ${
+                          settingsMessage.kind === 'err' ? 'text-[var(--status-fail)]' : 'text-[var(--status-pass)]'
+                        }`}
+                      >
+                        {settingsMessage.text}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-            </div>
+            </>
           ) : (
             <div>
               <p className="text-[14.5px] leading-[1.6] text-[var(--muted)] mt-0 mb-4">
                 Guest mode is always the default — your progress is saved in this browser. Sign in or create an account to back up your Experience Points and keep them across devices. Your current progress will merge in automatically.
               </p>
 
-              <div className="inline-flex rounded-full border border-[var(--border-strong)] p-0.5 mb-4" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={authMode === 'signin'}
-                  onClick={() => {
-                    setAuthMode('signin');
-                    setAuthMessage(null);
-                  }}
-                  className={`learn-focus px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                    authMode === 'signin'
-                      ? 'bg-[var(--accent-active)] text-[var(--bg)]'
-                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                  }`}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={authMode === 'signup'}
-                  onClick={() => {
-                    setAuthMode('signup');
-                    setAuthMessage(null);
-                  }}
-                  className={`learn-focus px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                    authMode === 'signup'
-                      ? 'bg-[var(--accent-active)] text-[var(--bg)]'
-                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                  }`}
-                >
-                  Create account
-                </button>
-              </div>
+              {capabilities.googleConfigured ? (
+                <div className="mb-4">
+                  <a
+                    href="/api/auth/google/start"
+                    className="learn-focus inline-flex items-center justify-center gap-2.5 w-full min-h-[42px] px-4 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[14px] font-medium text-[var(--fg)] no-underline transition-colors"
+                  >
+                    Continue with Google
+                  </a>
+                  <div className="flex items-center gap-3 my-4 text-[12px] text-[var(--muted)]">
+                    <span className="h-px flex-1 bg-[var(--border)]" />
+                    <span>or with email</span>
+                    <span className="h-px flex-1 bg-[var(--border)]" />
+                  </div>
+                </div>
+              ) : null}
 
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setAuthBusy(true);
-                  setAuthMessage(null);
-                  const res =
-                    authMode === 'signup'
-                      ? await signUp(authEmail, authPassword, authName)
-                      : await signIn(authEmail, authPassword);
-                  setAuthBusy(false);
-                  if (res.ok) {
-                    setAuthPassword('');
-                    setAuthMessage({
-                      kind: 'ok',
-                      text:
-                        authMode === 'signup'
-                          ? 'Account created and your local progress is synced.'
-                          : 'Welcome back — your progress is synced.',
-                    });
-                  } else {
-                    setAuthMessage({ kind: 'err', text: res.error });
-                  }
-                }}
-                className="space-y-3"
-              >
-                {authMode === 'signup' ? (
+              {authMode === 'forgot' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAuthBusy(true);
+                    setAuthMessage(null);
+                    const res = await requestPasswordReset(authEmail);
+                    setAuthBusy(false);
+                    setAuthMessage(
+                      res.ok
+                        ? { kind: 'ok', text: res.message ?? 'Reset link sent if that account exists.' }
+                        : { kind: 'err', text: res.error }
+                    );
+                  }}
+                  className="space-y-3"
+                >
                   <div>
-                    <label htmlFor="auth-name" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
-                      Display name
+                    <label htmlFor="auth-reset-email" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                      Email
                     </label>
                     <input
-                      id="auth-name"
-                      type="text"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      placeholder={activeLearner.name}
+                      id="auth-reset-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="you@example.com"
                       className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
                     />
                   </div>
-                ) : null}
+                  <div className="pt-1 flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={authBusy}
+                      className="learn-focus min-h-[42px] px-5 rounded-full text-[14px] font-medium cursor-pointer disabled:opacity-60"
+                      style={{ backgroundColor: 'var(--accent-active)', color: 'var(--bg)' }}
+                    >
+                      {authBusy ? 'Sending...' : 'Send reset link'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('signin');
+                        setAuthMessage(null);
+                      }}
+                      className="learn-focus min-h-[38px] px-2 text-[13.5px] text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
+                    >
+                      Back to sign in
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="inline-flex rounded-full border border-[var(--border-strong)] p-0.5 mb-4" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={authMode === 'signin'}
+                      onClick={() => {
+                        setAuthMode('signin');
+                        setAuthMessage(null);
+                      }}
+                      className={`learn-focus px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
+                        authMode === 'signin'
+                          ? 'bg-[var(--accent-active)] text-[var(--bg)]'
+                          : 'text-[var(--muted)] hover:text-[var(--fg)]'
+                      }`}
+                    >
+                      Sign in
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={authMode === 'signup'}
+                      onClick={() => {
+                        setAuthMode('signup');
+                        setAuthMessage(null);
+                      }}
+                      className={`learn-focus px-3.5 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
+                        authMode === 'signup'
+                          ? 'bg-[var(--accent-active)] text-[var(--bg)]'
+                          : 'text-[var(--muted)] hover:text-[var(--fg)]'
+                      }`}
+                    >
+                      Create account
+                    </button>
+                  </div>
 
-                <div>
-                  <label htmlFor="auth-email" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
-                    Email
-                  </label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="auth-password" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
-                    Password
-                  </label>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="At least 8 characters"
-                    className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
-                  />
-                </div>
-
-                <div className="pt-1 flex flex-wrap items-center gap-3">
-                  <button
-                    type="submit"
-                    disabled={authBusy}
-                    className="learn-focus min-h-[42px] px-5 rounded-full text-[14px] font-medium cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-60"
-                    style={{ backgroundColor: 'var(--accent-active)', color: 'var(--bg)' }}
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setAuthBusy(true);
+                      setAuthMessage(null);
+                      const res =
+                        authMode === 'signup'
+                          ? await signUp(authEmail, authPassword, authName)
+                          : await signIn(authEmail, authPassword);
+                      setAuthBusy(false);
+                      if (res.ok) {
+                        setAuthPassword('');
+                        setAuthMessage({
+                          kind: 'ok',
+                          text:
+                            authMode === 'signup'
+                              ? res.verificationSent
+                                ? 'Account created and synced. Check your inbox to verify your email.'
+                                : 'Account created and your local progress is synced.'
+                              : 'Welcome back — your progress is synced.',
+                        });
+                      } else {
+                        setAuthMessage({ kind: 'err', text: res.error });
+                      }
+                    }}
+                    className="space-y-3"
                   >
-                    {authBusy
-                      ? 'Please wait...'
-                      : authMode === 'signup'
-                        ? 'Create account & sync'
-                        : 'Sign in'}
-                  </button>
-                  {!apiAvailable ? (
-                    <span className="text-[12.5px] text-[var(--muted)]">
-                      Guest mode active (local static preview)
-                    </span>
-                  ) : null}
-                </div>
-              </form>
+                    {authMode === 'signup' ? (
+                      <div>
+                        <label htmlFor="auth-name" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                          Display name
+                        </label>
+                        <input
+                          id="auth-name"
+                          type="text"
+                          value={authName}
+                          onChange={(e) => setAuthName(e.target.value)}
+                          placeholder={activeLearner.name}
+                          className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                        />
+                      </div>
+                    ) : null}
+
+                    <div>
+                      <label htmlFor="auth-email" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                        Email
+                      </label>
+                      <input
+                        id="auth-email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="auth-password" className="block text-[13px] font-medium text-[var(--fg)]/85 mb-1">
+                        Password
+                      </label>
+                      <input
+                        id="auth-password"
+                        type="password"
+                        required
+                        minLength={8}
+                        autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="At least 8 characters"
+                        className="learn-focus w-full min-h-[42px] px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[14.5px] text-[var(--fg)] placeholder:text-[var(--muted)]"
+                      />
+                    </div>
+
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      <button
+                        type="submit"
+                        disabled={authBusy}
+                        className="learn-focus min-h-[42px] px-5 rounded-full text-[14px] font-medium cursor-pointer transition-opacity hover:opacity-95 disabled:opacity-60"
+                        style={{ backgroundColor: 'var(--accent-active)', color: 'var(--bg)' }}
+                      >
+                        {authBusy
+                          ? 'Please wait...'
+                          : authMode === 'signup'
+                            ? 'Create account & sync'
+                            : 'Sign in'}
+                      </button>
+                      {authMode === 'signin' && capabilities.emailConfigured ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthMode('forgot');
+                            setAuthMessage(null);
+                          }}
+                          className="learn-focus min-h-[38px] px-2 text-[13px] text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
+                        >
+                          Forgot password?
+                        </button>
+                      ) : null}
+                      {!apiAvailable ? (
+                        <span className="text-[12.5px] text-[var(--muted)]">
+                          Guest mode active (local static preview)
+                        </span>
+                      ) : null}
+                    </div>
+                  </form>
+                </>
+              )}
 
               {authMessage ? (
                 <p

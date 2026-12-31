@@ -6,23 +6,38 @@ export type AppRoute =
   | { kind: 'course'; courseId: CourseId }
   | { kind: 'lesson'; slug: string }
   | { kind: 'about' }
-  | { kind: 'profile' };
+  | { kind: 'profile' }
+  | { kind: 'verify-email'; token: string }
+  | { kind: 'reset-password'; token: string };
 
 const VALID_COURSES: readonly CourseId[] = ['physics', 'math', 'biology', 'ai'];
 
 export function parseHashRoute(hash: string): AppRoute {
-  const cleaned = hash.replace(/^#\/?/, '').trim();
-  if (!cleaned) {
+  const raw = hash.replace(/^#\/?/, '').trim();
+  if (!raw) {
     return { kind: 'home' };
   }
 
-  const segments = cleaned.split('/').filter(Boolean);
+  const qIdx = raw.indexOf('?');
+  const pathPart = qIdx === -1 ? raw : raw.slice(0, qIdx);
+  const queryPart = qIdx === -1 ? '' : raw.slice(qIdx + 1);
+  const params = new URLSearchParams(queryPart);
+
+  const segments = pathPart.split('/').filter(Boolean);
   if (segments[0] === 'about') {
     return { kind: 'about' };
   }
 
   if (segments[0] === 'profile') {
     return { kind: 'profile' };
+  }
+
+  if (segments[0] === 'verify-email') {
+    return { kind: 'verify-email', token: params.get('token') ?? '' };
+  }
+
+  if (segments[0] === 'reset-password') {
+    return { kind: 'reset-password', token: params.get('token') ?? '' };
   }
 
   if (segments[0] === 'lesson' && segments[1]) {
