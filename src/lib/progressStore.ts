@@ -5,10 +5,18 @@ import type {
   LearnerProfileProgress,
   Lesson,
   ReviewCardRecord,
+  StreakRecord,
   ThemePreference,
   UserProgressStoreV2,
 } from '../types/curriculum';
 import { MAX_REVIEW_BOX, enrollCards, scheduleAnswer } from './review';
+import {
+  XP_REWARDS,
+  computeLegacyBackfillXp,
+  getLevelInfo,
+  localDateKey,
+  updateStreak,
+} from './xp';
 
 export const PROGRESS_STORAGE_KEY = 'learn:progress:v1';
 
@@ -55,6 +63,10 @@ export function createLearnerProfile(
     createdAt,
     completedLessons: {},
     checkpointAnswers: {},
+    xp: 0,
+    completedSteps: {},
+    previewedLessons: {},
+    focusMode: true,
   };
 }
 
@@ -140,10 +152,96 @@ export type ValidationResult =
   | { ok: true; data: UserProgressStoreV2 }
   | { ok: false; error: string };
 
-/**
- * Validates and normalizes a stored progress payload into `UserProgressStoreV2`.
- * Defaults cleanly to matte dark mode when no explicit `'light'` preference is saved.
- */
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+function parseStringMap(raw: unknown): Record<string, string> | undefined {
+  if (!isPlainRecord(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
+function parseOptionalLearnerExtras(
+  rawProfile: Record<string, unknown>,
+  base: Pick<LearnerProfileProgress, 'id' | 'name' | 'createdAt' | 'completedLessons' | 'checkpointAnswers'>
+): Pick<
+  LearnerProfileProgress,
+  'calibration' | 'review' | 'xp' | 'completedSteps' | 'previewedLessons' | 'streak' | 'focusMode'
+> {
+  const out: Pick<
+    LearnerProfileProgress,
+    'calibration' | 'review' | 'xp' | 'completedSteps' | 'previewedLessons' | 'streak' | 'focusMode'
+  > = {};
+
+  if (isPlainRecord(rawProfile.calibration)) {
+    const cal: Record<string, CalibrationRecord> = {};
+    for (const [k, v] of Object.entries(rawProfile.calibration)) {
+      if (isPlainRecord(v) && isFiniteNumber(v.estimate) && isFiniteNumber(v.actual) && typeof v.at === 'string') {
+        cal[k] = { estimate: v.estimate, actual: v.actual, at: v.at };
+      }
+    }
+    out.calibration = cal;
+  }
+
+  if (isPlainRecord(rawProfile.review)) {
+    const rev: Record<string, ReviewCardRecord> = {};
+    for (const [k, v] of Object.entries(rawProfile.review)) {
+      if (
+        isPlainRecord(v) &&
+        isFiniteNumber(v.box) &&
+        typeof v.due === 'string' &&
+        isFiniteNumber(v.seen) &&
+        isFiniteNumber(v.correct)
+      ) {
+        rev[k] = {
+          box: Math.max(0, Math.min(MAX_REVIEW_BOX, Math.floor(v.box))),
+          due: v.due,
+          seen: Math.max(0, Math.floor(v.seen)),
+          correct: Math.max(0, Math.floor(v.correct)),
+          ...(typeof v.lastAnsweredAt === 'string' ? { lastAnsweredAt: v.lastAnsweredAt } : {}),
+        };
+      }
+    }
+    out.review = rev;
+  }
+
+  const completedSteps = parseStringMap(rawProfile.completedSteps);
+  if (completedSteps) out.completedSteps = completedSteps;
+
+  const previewedLessons = parseStringMap(rawProfile.previewedLessons);
+  if (previewedLessons) out.previewedLessons = previewedLessons;
+
+  if (isPlainRecord(rawProfile.streak) && isFiniteNumber(rawProfile.streak.current) && isFiniteNumber(rawProfile.streak.longest)) {
+    const streak: StreakRecord = {
+      current: Math.max(0, Math.floor(rawProfile.streak.current)),
+      longest: Math.max(0, Math.floor(rawProfile.streak.longest)),
+      ...(typeof rawProfile.streak.lastActiveDate === 'string'
+        ? { lastActiveDate: rawProfile.streak.lastActiveDate }
+        : {}),
+    };
+    out.streak = streak;
+  }
+
+  if (typeof rawProfile.focusMode === 'boolean') {
+    out.focusMode = rawProfile.focusMode;
+  } else {
+    out.focusMode = true;
+  }
+
+  if (isFiniteNumber(rawProfile.xp) && rawProfile.xp >= 0) {
+    out.xp = Math.floor(rawProfile.xp);
+  } else {
+    // Seamless migration for existing v2 profiles saved before XP existed
+    out.xp = computeLegacyBackfillXp({ ...base, completedSteps: out.completedSteps });
+  }
+
+  return out;
+}
+
 export function validateAndNormalizeProgress(raw: unknown): ValidationResult {
   if (!isPlainRecord(raw)) {
     return { ok: false, error: 'Progress data must be a JSON object.' };
@@ -206,14 +304,18 @@ export function validateAndNormalizeProgress(raw: unknown): ValidationResult {
       lastVisitedLessonId = rawProfile.lastVisitedLessonId;
     }
 
-    learners[id] = {
+    const base = {
       id,
       name,
       createdAt,
       completedLessons: completedRes.data,
       checkpointAnswers: answersRes.data,
+    };
+
+    learners[id] = {
+      ...base,
       ...(lastVisitedLessonId ? { lastVisitedLessonId } : {}),
-      ...parseOptionalLearnerExtras(rawProfile),
+      ...parseOptionalLearnerExtras(rawProfile, base),
     };
   }
 
@@ -284,6 +386,22 @@ function updateActiveLearner(
   return next;
 }
 
+export function replaceActiveLearnerProfile(
+  store: UserProgressStoreV2,
+  profile: LearnerProfileProgress
+): UserProgressStoreV2 {
+  const next: UserProgressStoreV2 = {
+    ...store,
+    activeLearnerId: profile.id,
+    learners: {
+      ...store.learners,
+      [profile.id]: profile,
+    },
+  };
+  saveProgress(next);
+  return next;
+}
+
 export function getLessonCheckpointIds(lesson: Lesson): string[] {
   return lesson.checkpoints ? lesson.checkpoints.map((cp) => cp.id) : [];
 }
@@ -330,31 +448,148 @@ export function recordLessonVisit(
   });
 }
 
-export function recordCheckpointAttempt(
+export interface XpAwardOutcome {
+  store: UserProgressStoreV2;
+  xpAwarded: number;
+  reason: string;
+  leveledUpTo?: number;
+}
+
+/**
+ * Records a lesson section/step checkpoint. Awards +10 XP once per step on live lessons.
+ * Placeholder lessons award 0 XP.
+ */
+export function recordStepCheckpointWithXp(
+  current: UserProgressStoreV2,
+  lesson: Lesson,
+  stepId: string,
+  now: Date = new Date()
+): XpAwardOutcome {
+  if (lesson.status !== 'live') {
+    return { store: current, xpAwarded: 0, reason: '' };
+  }
+  const key = `${lesson.id}:${stepId}`;
+  const active = getActiveLearner(current);
+  if (active.completedSteps?.[key]) {
+    return { store: current, xpAwarded: 0, reason: '' };
+  }
+
+  const prevXp = active.xp ?? 0;
+  const prevLevel = getLevelInfo(prevXp).level;
+  const xpAwarded = XP_REWARDS.step;
+  const nextXp = prevXp + xpAwarded;
+  const nextLevel = getLevelInfo(nextXp).level;
+
+  const store = updateActiveLearner(current, (learner) => ({
+    ...learner,
+    lastVisitedLessonId: lesson.id,
+    xp: nextXp,
+    completedSteps: {
+      ...(learner.completedSteps ?? {}),
+      [key]: now.toISOString(),
+    },
+    streak: updateStreak(learner.streak, localDateKey(now)),
+  }));
+
+  return {
+    store,
+    xpAwarded,
+    reason: 'Step complete',
+    ...(nextLevel > prevLevel ? { leveledUpTo: nextLevel } : {}),
+  };
+}
+
+/** Marks or unmarks a placeholder lesson as previewed (honestly awards 0 XP). */
+export function togglePreviewedLesson(
+  current: UserProgressStoreV2,
+  lessonId: string,
+  now: Date = new Date()
+): UserProgressStoreV2 {
+  return updateActiveLearner(current, (learner) => {
+    const nextPreviewed = { ...(learner.previewedLessons ?? {}) };
+    if (nextPreviewed[lessonId]) {
+      delete nextPreviewed[lessonId];
+    } else {
+      nextPreviewed[lessonId] = now.toISOString();
+    }
+    return {
+      ...learner,
+      previewedLessons: nextPreviewed,
+    };
+  });
+}
+
+export function setFocusModePreference(
+  current: UserProgressStoreV2,
+  enabled: boolean
+): UserProgressStoreV2 {
+  return updateActiveLearner(current, (learner) => {
+    if ((learner.focusMode ?? true) === enabled) return learner;
+    return {
+      ...learner,
+      focusMode: enabled,
+    };
+  });
+}
+
+export function recordCheckpointAttemptWithXp(
   current: UserProgressStoreV2,
   lesson: Lesson,
   checkpointId: string,
-  isCorrect: boolean
-): UserProgressStoreV2 {
-  return updateActiveLearner(current, (learner) => {
-    const previous = learner.checkpointAnswers[checkpointId] ?? { passed: false, attempts: 0 };
-    const nextAnswers: LearnerProfileProgress['checkpointAnswers'] = {
-      ...learner.checkpointAnswers,
-      [checkpointId]: {
-        passed: previous.passed || isCorrect,
-        attempts: previous.attempts + 1,
-      },
-    };
+  isCorrect: boolean,
+  now: Date = new Date()
+): XpAwardOutcome {
+  const active = getActiveLearner(current);
+  const previous = active.checkpointAnswers[checkpointId] ?? { passed: false, attempts: 0 };
+  const newlyPassed = isCorrect && !previous.passed;
+  const isFirstTry = newlyPassed && previous.attempts === 0;
 
-    const checkpointIds = getLessonCheckpointIds(lesson);
-    const checkpointsTotal = checkpointIds.length;
-    const checkpointsPassed = checkpointIds.filter((id) => nextAnswers[id]?.passed).length;
+  let xpAwarded = 0;
+  let reason = '';
 
+  const nextAnswers: LearnerProfileProgress['checkpointAnswers'] = {
+    ...active.checkpointAnswers,
+    [checkpointId]: {
+      passed: previous.passed || isCorrect,
+      attempts: previous.attempts + 1,
+    },
+  };
+
+  const checkpointIds = getLessonCheckpointIds(lesson);
+  const checkpointsTotal = checkpointIds.length;
+  const checkpointsPassed = checkpointIds.filter((id) => nextAnswers[id]?.passed).length;
+
+  const wasComplete = Boolean(active.completedLessons[lesson.id]);
+  const nowComplete = checkpointsTotal > 0 && checkpointsPassed === checkpointsTotal;
+  const newlyCompleted = nowComplete && !wasComplete;
+
+  if (lesson.status === 'live') {
+    if (newlyPassed) {
+      xpAwarded += XP_REWARDS.checkPass;
+      if (isFirstTry) {
+        xpAwarded += XP_REWARDS.firstTryBonus;
+        reason = 'Right on the first try';
+      } else {
+        reason = 'Check passed';
+      }
+    }
+    if (newlyCompleted) {
+      xpAwarded += XP_REWARDS.lessonComplete;
+      reason = 'Lesson complete!';
+    }
+  }
+
+  const prevXp = active.xp ?? 0;
+  const prevLevel = getLevelInfo(prevXp).level;
+  const nextXp = prevXp + xpAwarded;
+  const nextLevel = getLevelInfo(nextXp).level;
+
+  const store = updateActiveLearner(current, (learner) => {
     const nextCompleted = { ...learner.completedLessons };
-    if (checkpointsTotal > 0 && checkpointsPassed === checkpointsTotal) {
+    if (nowComplete) {
       const existing = nextCompleted[lesson.id];
       nextCompleted[lesson.id] = {
-        completedAt: existing?.completedAt ?? new Date().toISOString(),
+        completedAt: existing?.completedAt ?? now.toISOString(),
         checkpointsPassed,
         checkpointsTotal,
       };
@@ -365,59 +600,28 @@ export function recordCheckpointAttempt(
       lastVisitedLessonId: lesson.id,
       checkpointAnswers: nextAnswers,
       completedLessons: nextCompleted,
+      xp: nextXp,
+      ...(xpAwarded > 0 ? { streak: updateStreak(learner.streak, localDateKey(now)) } : {}),
     };
   });
+
+  return {
+    store,
+    xpAwarded,
+    reason,
+    ...(nextLevel > prevLevel ? { leveledUpTo: nextLevel } : {}),
+  };
 }
 
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v);
+export function recordCheckpointAttempt(
+  current: UserProgressStoreV2,
+  lesson: Lesson,
+  checkpointId: string,
+  isCorrect: boolean
+): UserProgressStoreV2 {
+  return recordCheckpointAttemptWithXp(current, lesson, checkpointId, isCorrect).store;
 }
 
-/**
- * Calibration + review fields were added after v2 shipped, so they are optional and
- * parsed leniently: malformed entries are dropped rather than rejecting the whole store.
- */
-function parseOptionalLearnerExtras(
-  rawProfile: Record<string, unknown>
-): Pick<LearnerProfileProgress, 'calibration' | 'review'> {
-  const out: Pick<LearnerProfileProgress, 'calibration' | 'review'> = {};
-  if (isPlainRecord(rawProfile.calibration)) {
-    const cal: Record<string, CalibrationRecord> = {};
-    for (const [k, v] of Object.entries(rawProfile.calibration)) {
-      if (isPlainRecord(v) && isFiniteNumber(v.estimate) && isFiniteNumber(v.actual) && typeof v.at === 'string') {
-        cal[k] = { estimate: v.estimate, actual: v.actual, at: v.at };
-      }
-    }
-    out.calibration = cal;
-  }
-  if (isPlainRecord(rawProfile.review)) {
-    const rev: Record<string, ReviewCardRecord> = {};
-    for (const [k, v] of Object.entries(rawProfile.review)) {
-      if (
-        isPlainRecord(v) &&
-        isFiniteNumber(v.box) &&
-        typeof v.due === 'string' &&
-        isFiniteNumber(v.seen) &&
-        isFiniteNumber(v.correct)
-      ) {
-        rev[k] = {
-          box: Math.max(0, Math.min(MAX_REVIEW_BOX, Math.floor(v.box))),
-          due: v.due,
-          seen: Math.max(0, Math.floor(v.seen)),
-          correct: Math.max(0, Math.floor(v.correct)),
-          ...(typeof v.lastAnsweredAt === 'string' ? { lastAnsweredAt: v.lastAnsweredAt } : {}),
-        };
-      }
-    }
-    out.review = rev;
-  }
-  return out;
-}
-
-/**
- * Commits a blind estimate: passes the predict checkpoint, stores the calibration
- * record, and enrolls the lesson's recall prompts into the spaced-review deck.
- */
 export function recordEstimate(
   current: UserProgressStoreV2,
   lesson: Lesson,
@@ -585,13 +789,7 @@ export function resetActiveLearnerProgress(
     ...current,
     learners: {
       ...current.learners,
-      [active.id]: {
-        id: active.id,
-        name: active.name,
-        createdAt: active.createdAt,
-        completedLessons: {},
-        checkpointAnswers: {},
-      },
+      [active.id]: createLearnerProfile(active.id, active.name, active.createdAt),
     },
   };
   saveProgress(next);

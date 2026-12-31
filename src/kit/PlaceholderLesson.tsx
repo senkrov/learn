@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useProgress } from '../lib/progressContext';
-import { ArrowLeft, ArrowRight, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { CourseMeta, DomainMeta, Lesson } from '../types/curriculum';
 import { KeyIdea, LessonObjectives, Section, WorkedExample } from './course';
 
@@ -25,7 +25,8 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
   onBackToCourse,
   onSelectLesson,
 }) => {
-  const { markLessonVisited } = useProgress();
+  const { activeLearner, markLessonVisited, togglePreviewedLesson } = useProgress();
+  const isPreviewed = Boolean(activeLearner.previewedLessons?.[lesson.id]);
   useEffect(() => {
     markLessonVisited(lesson.id);
   }, [lesson.id, markLessonVisited]);
@@ -138,7 +139,39 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
         </div>
       </Section>
 
-      <footer className="mt-16 pt-6 border-t border-[var(--border)] flex flex-col gap-3">
+      <div className="mt-10 pt-6 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="text-[14px] font-medium text-[var(--fg)]">
+            {isPreviewed ? 'Marked as previewed' : 'Just browsing this preview?'}
+          </div>
+          <div className="text-[13px] text-[var(--muted)]">
+            Previewing a coming-soon lesson saves your place here. Experience Points unlock once the full lesson is live.
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => togglePreviewedLesson(lesson.id)}
+          className={`learn-focus inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full border text-[13.5px] font-medium cursor-pointer transition-colors ${
+            isPreviewed
+              ? 'border-[var(--status-pass)]/40 bg-[var(--status-pass-soft)] text-[var(--status-pass)]'
+              : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg)]/85 hover:border-[var(--fg)]/35'
+          }`}
+        >
+          {isPreviewed ? (
+            <>
+              <Check className="w-3.5 h-3.5" strokeWidth={2.4} aria-hidden="true" />
+              Previewed
+            </>
+          ) : (
+            <>
+              <Eye className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+              Mark as previewed
+            </>
+          )}
+        </button>
+      </div>
+
+      <footer className="mt-10 pt-6 border-t border-[var(--border)] flex flex-col gap-3">
         {nextLesson ? (
           <button
             type="button"

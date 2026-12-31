@@ -3,7 +3,8 @@ import { Check, CheckCircle2, HelpCircle, RotateCcw, SlidersHorizontal, XCircle 
 import { useProgress } from '../lib/progressContext';
 import { clamp } from '../engine/spring';
 import { fmt, isBoolParam, toneVar, type Tone } from './model';
-import { useRuntime } from './runtime';
+import { useRuntime, useRuntimeOptional } from './runtime';
+import { XP_REWARDS } from '../lib/xp';
 import { useLessonStore, useParam } from './store';
 
 /* -------------------------------------------------------------------------- */
@@ -46,18 +47,57 @@ export const LessonObjectives: React.FC<LessonObjectivesProps> = ({ items, prere
 export interface SectionProps {
   title: string;
   id?: string;
+  /** Hide the inline step checkpoint button (used by focus mode, which completes steps on Next). */
+  hideCheckpoint?: boolean;
   children: React.ReactNode;
 }
 
+function slugifyStep(title: string): string {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'step'
+  );
+}
+
 /** Major structured section inside a course lesson. */
-export const Section: React.FC<SectionProps> = ({ title, id, children }) => (
-  <section id={id} className="mt-14 first:mt-8">
-    <h2 className="font-serif-editorial text-[1.48rem] sm:text-[1.6rem] font-medium tracking-[-0.016em] leading-[1.2] text-[var(--fg)] mb-4">
-      {title}
-    </h2>
-    {children}
-  </section>
-);
+export const Section: React.FC<SectionProps> = ({ title, id, hideCheckpoint, children }) => {
+  const rt = useRuntimeOptional();
+  const { activeLearner, completeStep } = useProgress();
+  const stepId = id ?? slugifyStep(title);
+  const stepKey = rt ? `${rt.lesson.id}:${stepId}` : '';
+  const isLiveLesson = Boolean(rt && rt.lesson.status === 'live');
+  const done = Boolean(stepKey && activeLearner.completedSteps?.[stepKey]);
+
+  return (
+    <section id={id} className="mt-14 first:mt-8">
+      <h2 className="font-serif-editorial text-[1.48rem] sm:text-[1.6rem] font-medium tracking-[-0.016em] leading-[1.2] text-[var(--fg)] mb-4">
+        {title}
+      </h2>
+      {children}
+      {isLiveLesson && rt && !hideCheckpoint ? (
+        <div className="mt-6 pt-4 border-t border-[var(--border)]/70 flex items-center justify-between gap-3">
+          {done ? (
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--status-pass)]">
+              <CheckCircle2 className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
+              {`Step done · +${XP_REWARDS.step} XP`}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => completeStep(rt.lesson, stepId)}
+              className="learn-focus inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent-active)] text-[13px] font-medium text-[var(--fg)]/90 hover:text-[var(--accent-active)] cursor-pointer transition-colors"
+            >
+              <Check className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+              {`Mark step done · +${XP_REWARDS.step} XP`}
+            </button>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+};
 
 export interface KeyIdeaProps {
   title?: string;

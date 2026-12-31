@@ -17,3 +17,7 @@ export function useRuntime(): RuntimeContextValue {
   if (!ctx) throw new Error('Lesson kit components must render inside <LessonPage>.');
   return ctx;
 }
+
+export function useRuntimeOptional(): RuntimeContextValue | null {
+  return useContext(RuntimeContext);
+}

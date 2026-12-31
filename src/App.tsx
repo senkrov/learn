@@ -7,6 +7,7 @@ import { HomeLabsView } from './components/layout/HomeLabsView';
 import { CourseView } from './components/layout/CourseView';
 import { AboutView } from './components/layout/AboutView';
 import { ProgressModal } from './components/layout/ProgressModal';
+import { XpToast } from './components/ui/XpToast';
 import { MasterySummarySheet } from './components/layout/MasterySummarySheet';
 import { LessonPage, mdxComponents } from './kit';
 import { PlaceholderLessonPage } from './kit/PlaceholderLesson';
@@ -121,6 +122,8 @@ function LearnShell() {
             />
           )}
         </div>
+
+        <XpToast />
 
         <ProgressModal
           open={progressModalOpen}

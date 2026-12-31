@@ -91,6 +91,13 @@ export interface ReviewCardRecord {
   lastAnsweredAt?: string;
 }
 
+/** Gentle daily streak record. */
+export interface StreakRecord {
+  current: number;
+  longest: number;
+  lastActiveDate?: string;
+}
+
 export interface LearnerProfileProgress {
   id: string;
   name: string;
@@ -100,6 +107,16 @@ export interface LearnerProfileProgress {
   lastVisitedLessonId?: string;
   calibration?: Record<string, CalibrationRecord>;
   review?: Record<string, ReviewCardRecord>;
+  /** Total Experience Points earned. */
+  xp?: number;
+  /** Completed lesson section/step checkpoints, keyed `${lessonId}:${stepId}`. */
+  completedSteps?: Record<string, string>;
+  /** Placeholder lessons marked as previewed (0 XP). */
+  previewedLessons?: Record<string, string>;
+  /** Gentle daily streak. */
+  streak?: StreakRecord;
+  /** ADHD-friendly one-section-at-a-time focus mode (defaults to true for new learners). */
+  focusMode?: boolean;
 }
 
 export interface UserProgressStoreV2 {

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Clock, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, Check, Clock, Eye, Play } from 'lucide-react';
 import { getAllAvailableLessons, getCourseById, getDomainById } from '../../data/curriculum';
 import { getLessonMastery } from '../../lib/progressStore';
 import { useProgress } from '../../lib/progressContext';
@@ -66,6 +66,10 @@ export function CourseView({ courseId, onBackHome, onSelectLesson }: CourseViewP
           const unitLessons = unit.lessonIds
             .map((id) => allById.get(id))
             .filter((x): x is NonNullable<typeof x> => Boolean(x));
+          const completedInUnit = unitLessons.filter(({ lesson }) =>
+            lesson.status === 'live' && getLessonMastery(activeLearner, lesson).isComplete
+          ).length;
+          const unitDone = unitLessons.length > 0 && completedInUnit === unitLessons.length;
 
           return (
             <section
@@ -74,8 +78,23 @@ export function CourseView({ courseId, onBackHome, onSelectLesson }: CourseViewP
               className="border-t border-[var(--border)] pt-10 sm:pt-12 pb-14 sm:pb-16"
             >
               <div className="mb-7">
-                <div className="text-[14px] font-semibold text-[var(--course-accent)] mb-1.5">
-                  {`Unit ${unit.number}`}
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <div className="text-[14px] font-semibold text-[var(--course-accent)]">
+                    {`Unit ${unit.number}`}
+                  </div>
+                  <div className="flex items-center gap-2 font-mono-tabular text-[12px] text-[var(--muted)]">
+                    <span>{`${completedInUnit} of ${unitLessons.length} completed`}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${
+                        unitDone
+                          ? 'border-[var(--status-pass)]/40 bg-[var(--status-pass-soft)] text-[var(--status-pass)]'
+                          : 'border-[var(--border)] text-[var(--muted)]'
+                      }`}
+                    >
+                      <Award className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                      {unitDone ? 'Mastery badge earned' : 'Unit mastery badge'}
+                    </span>
+                  </div>
                 </div>
                 <h2
                   id={`unit-${unit.id}`}
@@ -97,6 +116,7 @@ export function CourseView({ courseId, onBackHome, onSelectLesson }: CourseViewP
                   const isLive = lesson.status === 'live';
                   const mastery = isLive ? getLessonMastery(activeLearner, lesson) : null;
                   const isDone = Boolean(mastery?.isComplete);
+                  const isPreviewed = !isLive && Boolean(activeLearner.previewedLessons?.[lesson.id]);
 
                   return (
                     <li key={lesson.id} className="relative">
@@ -152,6 +172,21 @@ export function CourseView({ courseId, onBackHome, onSelectLesson }: CourseViewP
                               <>
                                 <span className="text-[var(--muted)]">·</span>
                                 <span className="font-semibold text-[var(--status-pass)]">Completed</span>
+                              </>
+                            ) : isLive && mastery && mastery.passed > 0 ? (
+                              <>
+                                <span className="text-[var(--muted)]">·</span>
+                                <span className="font-medium text-[var(--course-accent)]">
+                                  {`${mastery.passed}/${mastery.total} checks`}
+                                </span>
+                              </>
+                            ) : isPreviewed ? (
+                              <>
+                                <span className="text-[var(--muted)]">·</span>
+                                <span className="inline-flex items-center gap-1 text-[var(--muted)]">
+                                  <Eye className="w-3 h-3" strokeWidth={1.8} aria-hidden="true" />
+                                  Previewed
+                                </span>
                               </>
                             ) : !isLive ? (
                               <>

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Play, Settings2 } from 'lucide-react';
 import { COURSES, getAllAvailableLessons, getDomainById } from '../../data/curriculum';
 import { useProgress } from '../../lib/progressContext';
+import { getDisplayStreak, getLevelInfo } from '../../lib/xp';
 import type { AppRoute } from '../../lib/router';
 import type { CourseId } from '../../types/curriculum';
 import { EclipseThemeToggle } from '../ui/EclipseThemeToggle';
@@ -36,6 +37,8 @@ export function TopBar({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
   const isLesson = route.kind === 'lesson';
+  const levelInfo = getLevelInfo(activeLearner.xp ?? 0);
+  const streakDays = getDisplayStreak(activeLearner.streak).current;
 
   const all = getAllAvailableLessons();
   const last = activeLearner.lastVisitedLessonId
@@ -111,7 +114,10 @@ export function TopBar({
                   : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg)]/85 hover:bg-[var(--surface-subtle)] hover:border-[var(--fg)]/30'
               }`}
             >
-              <span className="max-w-[110px] truncate">{activeLearner.name}</span>
+              <span className="max-w-[100px] truncate">{activeLearner.name}</span>
+              <span className="font-mono-tabular text-[11.5px] px-1.5 py-0.5 rounded-full bg-[var(--accent-active-soft)] text-[var(--accent-active)]">
+                {`Lv ${levelInfo.level}`}
+              </span>
               <ChevronDown
                 className={`w-4 h-4 text-[var(--muted)] transition-transform ${open ? 'rotate-180' : ''}`}
                 strokeWidth={2}
@@ -130,8 +136,25 @@ export function TopBar({
               >
                 <div className="px-4 pt-4 pb-3">
                   <div className="text-[12px] text-[var(--muted)]">Learning as</div>
-                  <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] leading-tight mt-0.5">
-                    {activeLearner.name}
+                  <div className="flex items-baseline justify-between gap-2 mt-0.5">
+                    <div className="font-serif-editorial text-[1.25rem] font-medium text-[var(--fg)] leading-tight truncate">
+                      {activeLearner.name}
+                    </div>
+                    <div className="font-mono-tabular text-[12px] text-[var(--accent-active)] shrink-0">
+                      {`Level ${levelInfo.level} · ${levelInfo.totalXp} XP`}
+                    </div>
+                  </div>
+                  <div className="mt-2.5">
+                    <div className="h-1.5 w-full rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--accent-active)] motion-safe:transition-[width] motion-safe:duration-300"
+                        style={{ width: `${levelInfo.progressPct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11.5px] text-[var(--muted)] font-mono-tabular">
+                      <span>{`${levelInfo.xpIntoLevel} / ${levelInfo.xpForNextLevel} XP to Level ${levelInfo.level + 1}`}</span>
+                      {streakDays > 0 ? <span>{`${streakDays}d streak`}</span> : null}
+                    </div>
                   </div>
                   {learnersList.length > 1 ? (
                     <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Switch learner">
