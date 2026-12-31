@@ -1,0 +1,223 @@
+import { Section1Visual, Section2Visual, Section3Visual } from './explainVisuals';
+import { CrashCushionLab } from './figures';
+import { WORKED_CRUMPLE } from './model';
+
+<LessonObjectives
+  items={[
+    'Understand momentum in plain words as how hard a moving object is to stop (heaviness × speed).',
+    'See why stretching a stop over more time cuts peak impact force dramatically.',
+    'Explain how crumple zones, airbags, seatbelts, helmets, and bending your knees protect you.',
+    'Use momentum to make smarter everyday decisions around heavy vehicles, speed, and safety gear.',
+  ]}
+  prerequisites="Lessons 1.1 & 1.2 (speed and acceleration)."
+/>
+
+<Section title="1. Momentum: how hard something is to stop">
+
+<Explain>
+<Standard>
+<Visual><Section1Visual variant="standard" /></Visual>
+
+Why does a slow-moving delivery truck feel way scarier than a fast bicycle? Because of **momentum** — a simple measure of how hard a moving object is to stop.
+
+Two things decide momentum: **how heavy** something is and **how fast** it is moving. Just multiply them: **heaviness × speed**.
+
+A light bicycle (80 kg) zipping along at 10 m/s carries **800** units of momentum. A loaded truck (10,000 kg) crawling at just 2 m/s carries **20,000** units — **25 times harder to stop**, even though it looks slow!
+
+</Standard>
+<Simpler>
+<Visual><Section1Visual variant="simpler" /></Visual>
+
+**Momentum** is how hard a moving thing is to stop.
+
+Think of pushing a shopping cart. An empty cart rolling at walking speed is easy to stop with one hand. Fill the cart with heavy groceries at the same speed, and it takes way more effort to stop. Push that full cart twice as fast, and it is twice as hard to stop again!
+
+</Simpler>
+<GameWorld>
+<Visual><Section1Visual variant="game" /></Visual>
+
+Think of momentum as a character's **knockback power**: **Weight × Speed**.
+
+A fast scout (weight 1, speed 10) hits with a knockback of **10**. A heavy tank boss (weight 10, speed 3) moves much slower, yet hits with a knockback of **30** — three times harder to block!
+
+</GameWorld>
+</Explain>
+
+<KeyIdea title="Two ways to carry big momentum">
+
+**Momentum = Heaviness × Speed.** Something can be hard to stop because it is very fast, because it is very heavy, or both.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="2. Why stopping slowly hurts way less">
+
+<Explain>
+<Standard>
+<Visual><Section2Visual variant="standard" /></Visual>
+
+Suppose a car moving at 20 m/s has to come to a full stop. Its momentum must drop all the way to zero — you cannot bargain with that part.
+
+What you *can* control is **how much time the stop takes**. Stretch the stop over **10 times more time**, and the impact force drops to **one-tenth**.
+
+That is why modern cars have front **crumple zones** and **airbags**. A rigid bumper stops in 0.02 seconds with a bone-crushing force spike. A crumple zone stretches the stop to 0.20 seconds — dumping the exact same momentum with **10 times less peak force**.
+
+</Standard>
+<Simpler>
+<Visual><Section2Visual variant="simpler" /></Visual>
+
+Drop an egg onto a hard tile floor and it stops in a tiny instant — big force, cracked shell.
+
+Drop the same egg onto a thick pillow and it sinks in slowly. Because the pillow stretches the stop over **10 times more time**, the push on the shell is **10 times gentler**, and the egg survives!
+
+</Simpler>
+<GameWorld>
+<Visual><Section2Visual variant="game" /></Visual>
+
+In an action game, jump off a roof and land with stiff legs: you stop instantly, creating a massive red **HP damage spike**.
+
+Now trigger a **parkour roll** on landing. You still go from falling to stopped, but the roll stretches the stop out over time — dropping the peak force so you walk away with full HP!
+
+</GameWorld>
+</Explain>
+
+<KeyIdea title="The golden rule of surviving impacts" tone="secondary">
+
+**Same momentum ÷ longer stopping time = much smaller crash force.** Every cushion, airbag, and bent-knee landing works by buying extra fractions of a second.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="3. Real-life decisions: seatbelts, cases, and heavy trucks">
+
+<Explain>
+<Standard>
+<Visual><Section3Visual variant="standard" /></Visual>
+
+Once you see stopping time, everyday safety stops feeling like nagging rules and looks like pure physics:
+
+- **Seatbelts + airbags:** Without a seatbelt, the car crumples over 0.20 s while *you* keep moving until you slam the dashboard in 0.01 s — taking **20× the force**. A seatbelt ties you to the car so you share its full crumple time.
+- **Heavy trucks:** A loaded semi weighs 20× as much as a car, so it carries 20× the momentum and needs far more space to stop. Never cut right in front of one.
+- **Helmets & knee bends:** Even a few centimeters of crushable foam or bending your knees multiplies stopping time and slashes peak force.
+
+</Standard>
+<Simpler>
+<Visual><Section3Visual variant="simpler" /></Visual>
+
+Drop a bare phone onto tile and the glass stops in about **0.001 seconds** — huge force, shattered screen.
+
+Put a soft bumper case on it. The rubber squishes and stretches the stop to **0.005 seconds** — five times longer. That tiny extra time cuts the smash force to **one-fifth**, and the screen survives!
+
+</Simpler>
+<GameWorld>
+<Visual><Section3Visual variant="game" /></Visual>
+
+If your mount slams into a wall without a shield cushion, you stop in **0.01 seconds** and eat a brutal hit.
+
+With an **energy cushion** active, the shield compresses over **0.20 seconds** — twenty times longer. You dump the exact same momentum at one-twentieth the force and keep playing.
+
+</GameWorld>
+</Explain>
+
+<KeyIdea title="Buying milliseconds saves lives">
+
+Safety gear does not erase your momentum. It simply **buys extra milliseconds** to bleed that momentum off gently instead of all at once.
+
+</KeyIdea>
+
+</Section>
+
+<Section title="4. Crash Cushion Lab & worked example">
+
+See how speed, heaviness, and stopping time trade off. Try these three quick experiments:
+
+1. Click **Hard slam (no cushion)** and watch the tall red force spike (100 Gs).
+2. Click **Seatbelt + airbag** — same speed, 10× longer stop, and watch the spike collapse to a survivable 10 Gs.
+3. Switch the object to **Loaded truck (10,000 kg)** even at a low speed and check how massive its momentum is.
+
+<InteractiveLab
+  title="Crash Cushion Lab"
+  hint="Pick a scenario preset, choose an object, or drag speed and stopping time"
+>
+  <CrashCushionLab />
+</InteractiveLab>
+
+<WorkedExample
+  title="Real-world decision: what 0.18 extra seconds does in a car crash"
+  problem="A 70 kg passenger is riding at 20 m/s (about 45 mph) when the car crashes. Compare stopping against a bare dashboard in 0.02 seconds versus stopping with a seatbelt, crumple zone, and airbag in 0.20 seconds."
+>
+
+**Step 1 — Find the momentum:** Multiply heaviness × speed: 70 × 20 = **<N v={WORKED_CRUMPLE.momentum} suffix=" kg·m/s" />**. That number is identical in both crashes.
+
+**Step 2 — Bare dashboard (0.02 seconds):** Divide momentum by stopping time: 1,400 ÷ 0.02 = **<N v={WORKED_CRUMPLE.hardForce} suffix=" N" />** — about **<N v={WORKED_CRUMPLE.hardGs} suffix=" Gs" />** (far beyond what a human body can survive).
+
+**Step 3 — Seatbelt + crumple zone + airbag (0.20 seconds):** Divide the exact same 1,400 by 0.20 = **<N v={WORKED_CRUMPLE.softForce} suffix=" N" />** — about **<N v={WORKED_CRUMPLE.softGs} suffix=" Gs" />** (bruising, very survivable).
+
+**Why this matters:** Just **0.18 extra seconds** — shorter than the blink of an eye — cuts crash force by **10 times** and turns a fatal crash into one you can walk away from.
+
+</WorkedExample>
+
+</Section>
+
+<Section title="5. Check your understanding">
+
+Try these three quick checks to lock in what you learned.
+
+<CheckQuestion
+  id="mom-check-heavy-slow"
+  question="Which carries more momentum (and is harder to stop): a 10,000 kg delivery truck rolling slowly at 2 m/s, or a 100 kg scooter zooming at 20 m/s?"
+  choices={[
+    'The scooter, because it is moving 10 times faster.',
+    'The truck, because 10,000 × 2 = 20,000 is 10 times larger than 100 × 20 = 2,000.',
+    'They carry the exact same momentum.',
+    'Neither has momentum until it crashes.',
+  ]}
+  correctIndex={1}
+  wrongHints={{
+    0: 'Speed is only half the story! Multiply heaviness × speed for both vehicles.',
+    2: 'Check the multiplication: 10,000 × 2 = 20,000, while 100 × 20 = 2,000.',
+    3: 'Any moving object carries momentum the whole time it is moving.',
+  }}
+  explanation="Momentum equals heaviness × speed. The slow truck carries 20,000 units while the fast scooter carries 2,000 — so the truck is 10 times harder to stop!"
+/>
+
+<CheckQuestion
+  id="mom-check-cushion"
+  question="Why do airbags and car crumple zones make a crash so much more survivable?"
+  choices={[
+    'They magically erase the car’s momentum before impact.',
+    'They make the passengers lighter during the crash.',
+    'They stretch the stopping time, dumping the same momentum with far less peak force.',
+    'They speed the car up right before impact.',
+  ]}
+  correctIndex={2}
+  wrongHints={{
+    0: 'Your momentum still has to drop to zero — safety gear changes how fast that happens.',
+    1: 'Your weight does not change during a crash.',
+    3: 'Increasing speed would increase momentum and make the crash worse.',
+  }}
+  explanation="Airbags and crumple zones buy extra fractions of a second to stop. Spreading the exact same momentum change over more time cuts peak force dramatically."
+/>
+
+<NumericCheck
+  id="mom-check-force"
+  question="A 1,000 kg car moving at 10 m/s carries 10,000 units of momentum. If a soft crash barrier brings it to a smooth stop in 2 seconds, what is the average stopping force?"
+  answer={5000}
+  tolerance={1}
+  unit="N"
+  hint="Divide total momentum (10,000) by the stopping time (2 seconds)."
+  explanation="Average stopping force equals momentum divided by stopping time: 10,000 ÷ 2 = 5,000 N."
+/>
+
+<KeyIdea title="Takeaway" tone="pass">
+
+- **Momentum = Heaviness × Speed** — how hard a moving object is to stop.
+- **Force = Momentum ÷ Stopping time** — stretching a stop by 10× cuts peak force to 1/10th.
+- Seatbelts, airbags, helmets, phone cases, and bending your knees all work the same way: they **buy extra time to stop**.
+
+</KeyIdea>
+
+</Section>
+

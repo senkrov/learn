@@ -93,9 +93,22 @@ describe('XP, levels, streaks, and badges', () => {
       checkpointsPassed: 3,
       checkpointsTotal: 3,
     };
+    const partial = getMasteryBadges(learner);
+    expect(partial.find((b) => b.id === 'milestone-first-step')?.earned).toBe(true);
+    expect(partial.find((b) => b.id === 'milestone-first-lesson')?.earned).toBe(true);
+    expect(partial.find((b) => b.id === 'unit-physics-u1-motion')?.earned).toBe(false);
+
+    learner.completedLessons['lab-physics-1-2'] = {
+      completedAt: '2026-12-31T00:05:00.000Z',
+      checkpointsPassed: 3,
+      checkpointsTotal: 3,
+    };
+    learner.completedLessons['lab-physics-1-3'] = {
+      completedAt: '2026-12-31T00:10:00.000Z',
+      checkpointsPassed: 3,
+      checkpointsTotal: 3,
+    };
     const earned = getMasteryBadges(learner);
-    expect(earned.find((b) => b.id === 'milestone-first-step')?.earned).toBe(true);
-    expect(earned.find((b) => b.id === 'milestone-first-lesson')?.earned).toBe(true);
     expect(earned.find((b) => b.id === 'unit-physics-u1-motion')?.earned).toBe(true);
     expect(earned.find((b) => b.id === 'unit-math-u1-everyday')?.comingSoon).toBe(true);
   });
