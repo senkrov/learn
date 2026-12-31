@@ -13,6 +13,37 @@ export const EXPLAIN_STYLE_LABELS: Record<ExplainStyle, string> = {
 
 interface VariantProps {
   children: React.ReactNode;
+  /** Optional animated visual for this variant, shown between the switcher and the text. */
+  visual?: React.ReactNode;
+}
+
+type VisualMarker = React.FC<{ children: React.ReactNode }> & { isExplainVisual: true };
+
+/** Marks an animated visual inside a variant: <Standard><Visual><Section1Visual .../></Visual>…</Standard> */
+export const Visual: VisualMarker = Object.assign(
+  (({ children }: { children: React.ReactNode }) => <>{children}</>) as React.FC<{ children: React.ReactNode }>,
+  { isExplainVisual: true as const }
+);
+
+function isVisualElement(child: React.ReactNode): boolean {
+  return (
+    React.isValidElement(child) &&
+    typeof child.type !== 'string' &&
+    Boolean((child.type as Partial<VisualMarker>).isExplainVisual)
+  );
+}
+
+function splitVisual(children: React.ReactNode): { visual: React.ReactNode | null; rest: React.ReactNode[] } {
+  let visual: React.ReactNode | null = null;
+  const rest: React.ReactNode[] = [];
+  React.Children.forEach(children, (child) => {
+    if (isVisualElement(child)) {
+      if (visual === null) visual = (child as React.ReactElement<{ children?: React.ReactNode }>).props.children ?? null;
+    } else {
+      rest.push(child);
+    }
+  });
+  return { visual, rest };
 }
 
 type VariantComponent = React.FC<VariantProps> & { explainStyle: ExplainStyle };
@@ -38,13 +69,20 @@ function variantStyleOf(child: React.ReactNode): ExplainStyle | null {
   return type.explainStyle ?? null;
 }
 
-function collectVariants(children: React.ReactNode): Partial<Record<ExplainStyle, React.ReactNode>> {
-  const out: Partial<Record<ExplainStyle, React.ReactNode>> = {};
+interface CollectedVariant {
+  content: React.ReactNode;
+  visual: React.ReactNode | null;
+}
+
+function collectVariants(children: React.ReactNode): Partial<Record<ExplainStyle, CollectedVariant>> {
+  const out: Partial<Record<ExplainStyle, CollectedVariant>> = {};
   React.Children.forEach(children, (child) => {
     if (!React.isValidElement(child)) return;
     const style = variantStyleOf(child);
     if (style) {
-      out[style] = (child.props as VariantProps).children;
+      const props = child.props as VariantProps;
+      const split = splitVisual(props.children);
+      out[style] = { content: split.rest, visual: props.visual ?? split.visual };
     } else if (child.type === React.Fragment) {
       Object.assign(out, collectVariants((child.props as { children?: React.ReactNode }).children));
     }
@@ -71,6 +109,14 @@ export interface ExplainProps {
  * The learner's preferred style is the default; switching one block only changes
  * that block (and saves the new preference for blocks not switched individually).
  * Switching only swaps which text is shown — XP and step state are untouched.
+ *
+ * Each variant may carry its own animated visual, shown between the switcher and
+ * the text. Give it as a `visual` prop or as a `<Visual>` child:
+ *
+ *   <GameWorld visual={<Section1Visual variant="game" />}>…</GameWorld>
+ *   <Simpler><Visual><Section1Visual variant="simpler" /></Visual>…</Simpler>
+ *
+ * Switching variants swaps the visual too and restarts it from its first beat.
  */
 export const Explain: React.FC<ExplainProps> = ({ children }) => {
   const { activeLearner, setExplainStyle } = useProgress();
@@ -129,7 +175,8 @@ export const Explain: React.FC<ExplainProps> = ({ children }) => {
           </div>
         </div>
       ) : null}
-      <div>{variants[shown]}</div>
+      {variants[shown]?.visual ? <div key={shown}>{variants[shown]?.visual}</div> : null}
+      <div>{variants[shown]?.content}</div>
     </div>
   );
 };

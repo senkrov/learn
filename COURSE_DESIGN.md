@@ -82,3 +82,25 @@ Optional: the same idea through a different everyday situation, only when it add
 - Every variant follows the plain-language rule: no unexplained symbols or notation.
 - The learner's chosen style is saved in their profile and used by default across lessons; each section can still be switched on its own. Switching never affects XP or step progress.
 
+---
+
+## 6. Animated Visuals for Explanations (`<Animated>` + `<Visual>`)
+
+Each explanatory variant can carry its own **progressing animation** that illustrates exactly what that variant's text says, using the same objects, numbers, and story beats.
+
+```mdx
+<GameWorld>
+<Visual><Section1Visual variant="game" /></Visual>
+
+Think of a character in a side-scrolling video game…
+
+</GameWorld>
+```
+
+- **Placement:** the visual sits between the "Explain it" switcher and the variant's text. Switching variants swaps the visual and restarts it from its first beat. A `visual` prop on the variant works too.
+- **Beats:** `<Animated beats={[{ caption, durationMs }, ...]} label="...">` plays beats in the order of the text. Match the number of beats and their length to how much the step explains: a short idea gets a short animation, a multi-part idea gets more beats.
+- **Scenes:** the child SVG reads `useAnimatedFrame()` → `{ beat, beatCount, progress, reducedMotion }`. Use `phase()` to split one beat into ordered moments and `motionAt()` so positions and speeds stay physically consistent with the text.
+- **Playback:** autoplays once when it scrolls into view, then rests on the final frame. Controls are calm: play/pause, replay, and clickable beat dots. With `prefers-reduced-motion`, beats show as still frames stepped through with the dots.
+- **Style:** SVG only, course accent colours, works in dark and light themes, responsive on mobile, no flashing.
+- Keep interactive labs outside `<Explain>`, as before.
+

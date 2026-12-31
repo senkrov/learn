@@ -4,7 +4,47 @@ import { ArrowLeft, ArrowRight, Check, Eye, SlidersHorizontal, Sparkles } from '
 import type { CourseMeta, DomainMeta, Lesson } from '../types/curriculum';
 import { KeyIdea, LessonObjectives, Section, WorkedExample } from './course';
 import { FocusModeProvider } from './focusMode';
-import { Explain, GameWorld, Simpler, Standard } from './explain';
+import { Explain, GameWorld, Simpler, Standard, Visual } from './explain';
+import { Animated, useAnimatedFrame } from './animated';
+import { easeInOut } from './animatedTimeline';
+
+
+/** Simple placeholder animation: a dot moves along a track, one beat per style. */
+function PlaceholderVisualScene({ tint }: { tint: string }) {
+  const { beat, progress } = useAnimatedFrame();
+  const x = 60 + easeInOut(progress) * (beat === 0 ? 240 : 500);
+  return (
+    <svg viewBox="0 0 640 120" className="block h-auto w-full" aria-hidden="true">
+      <line x1={40} y1={80} x2={600} y2={80} stroke="var(--border-strong)" strokeWidth={2.5} />
+      {[0, 1, 2].map((i) => (
+        <circle key={i} cx={60 + i * 250} cy={80} r={4} fill="var(--muted)" opacity={0.6} />
+      ))}
+      <circle cx={x} cy={80} r={12} fill={tint} />
+    </svg>
+  );
+}
+
+function PlaceholderVisual({ style }: { style: 'standard' | 'simpler' | 'game' }) {
+  const beats =
+    style === 'simpler'
+      ? [{ caption: 'Lorem ipsum: a short, simple placeholder beat.', durationMs: 2400 }]
+      : style === 'game'
+        ? [
+            { caption: 'Lorem ipsum: placeholder game-world beat one.', durationMs: 2600 },
+            { caption: 'Lorem ipsum: placeholder game-world beat two.', durationMs: 2600 },
+          ]
+        : [
+            { caption: 'Lorem ipsum: placeholder standard beat one.', durationMs: 2600 },
+            { caption: 'Lorem ipsum: placeholder standard beat two.', durationMs: 2600 },
+            { caption: 'Lorem ipsum: placeholder standard beat three.', durationMs: 2600 },
+          ];
+  const tint = style === 'game' ? 'var(--diagram-secondary)' : 'var(--accent-active)';
+  return (
+    <Animated beats={beats} label="Placeholder animation">
+      <PlaceholderVisualScene tint={tint} />
+    </Animated>
+  );
+}
 
 interface PlaceholderLessonPageProps {
   lesson: Lesson;
@@ -72,6 +112,7 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
       <Section title="1. Core idea in everyday terms">
         <Explain>
           <Standard>
+            <Visual><PlaceholderVisual style="standard" /></Visual>
             <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
             </p>
@@ -80,11 +121,13 @@ export const PlaceholderLessonPage: React.FC<PlaceholderLessonPageProps> = ({
             </p>
           </Standard>
           <Simpler>
+            <Visual><PlaceholderVisual style="simpler" /></Visual>
             <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Shorter, plainer placeholder explanation.
             </p>
           </Simpler>
           <GameWorld>
+            <Visual><PlaceholderVisual style="game" /></Visual>
             <p className="text-[16.5px] leading-[1.74] text-[var(--fg)]/88 mb-4">
               Lorem ipsum dolor sit amet — placeholder explanation told through a video game example.
             </p>

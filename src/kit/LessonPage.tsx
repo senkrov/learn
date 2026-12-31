@@ -18,7 +18,8 @@ import {
 } from './course';
 import { LessonStoreContext, createLessonStore, useEstimate } from './store';
 import { FocusModeProvider } from './focusMode';
-import { Explain, GameWorld, RealLife, Simpler, Standard } from './explain';
+import { Explain, GameWorld, RealLife, Simpler, Standard, Visual } from './explain';
+import { Animated } from './animated';
 
 /* ------------------------------------------------------------------------ */
 /* Five fixed slots: Situation → Guess → See it → Rule of thumb → Try it      */
@@ -213,6 +214,8 @@ export const lessonComponents: MDXComponents = {
   Simpler,
   GameWorld,
   RealLife,
+  Visual,
+  Animated,
   ...lessonProse,
 };
 

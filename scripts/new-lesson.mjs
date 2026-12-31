@@ -128,6 +128,9 @@ fs.writeFileSync(
 
 <Explain>
 <Standard>
+<Visual>
+  {/* Optional animated visual for this variant. Build it with <Animated beats={[...]}> and useAnimatedFrame(). */}
+</Visual>
 
 Explain the concept from first principles using everyday examples. Never drop unexplained symbols or equations.
 
